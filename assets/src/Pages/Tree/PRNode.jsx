@@ -69,7 +69,7 @@ export function PRNode({ data: node }) {
           <BoxArrowInUpRight />
         </a>
         <br />
-        &lt;{node.author?.login}&gt;
+        {[node.number && `#${node.number}`, node.author?.login && `<${node.author.login}>`].filter(Boolean).join(' ')}
       </div>
       <Handle type="source" position={Position.Bottom} id="a" />
       <Handle

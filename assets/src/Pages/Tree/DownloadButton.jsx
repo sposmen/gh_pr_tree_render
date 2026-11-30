@@ -92,6 +92,8 @@ function DownloadButton({ fileNameBase }) {
       const isPRNode = node.type === 'prNode';
       const rawTitle = isPRNode ? node.data?.title : node.data?.label;
       const authorLogin = isPRNode ? node.data?.author?.login : null;
+      const prNumber = isPRNode ? node.data?.number : null;
+      const prByline = [prNumber && `#${prNumber}`, authorLogin && `<${authorLogin}>`].filter(Boolean).join(' ');
       const prUrl = isPRNode ? node.data?.url : null;
       const headRef = node.headRefName;
       const branchUrl = (isPRNode && owner && repo && headRef)
@@ -102,9 +104,9 @@ function DownloadButton({ fileNameBase }) {
       const iconPad = 4;
 
       // Wrap title; reserve ~20px of breathing room inside the node
-      const titleLines = wrapText(rawTitle, Math.max(20, Math.floor((w - 24) / 6.5)), authorLogin ? 2 : 3);
+      const titleLines = wrapText(rawTitle, Math.max(20, Math.floor((w - 24) / 6.5)), prByline ? 2 : 3);
       const lineHeight = 14;
-      const totalTextHeight = lineHeight * titleLines.length + (authorLogin ? lineHeight + 2 : 0);
+      const totalTextHeight = lineHeight * titleLines.length + (prByline ? lineHeight + 2 : 0);
       const textStartY = (h - totalTextHeight) / 2 + lineHeight - 3;
 
       const titleTspans = titleLines.map((line, i) => (
@@ -113,8 +115,8 @@ function DownloadButton({ fileNameBase }) {
 
       const titleText = `<text x="${w / 2}" y="${textStartY}" text-anchor="middle" font-family="sans-serif" font-size="12">${titleTspans}</text>`;
 
-      const authorText = authorLogin
-        ? `<text x="${w / 2}" y="${textStartY + lineHeight * titleLines.length + 2}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#333">${escapeXml(`<${authorLogin}>`)}</text>`
+      const bylineText = prByline
+        ? `<text x="${w / 2}" y="${textStartY + lineHeight * titleLines.length + 2}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#333">${escapeXml(prByline)}</text>`
         : '';
 
       // Two icons, bottom-right corner of the node (away from the title text)
@@ -142,7 +144,7 @@ function DownloadButton({ fileNameBase }) {
 
       return `<g opacity="${node.style?.opacity ?? 1}" transform="translate(${node.position.x}, ${node.position.y})">
     <rect width="${w}" height="${h}" rx="8" ry="8" fill="${bg}" stroke="black" stroke-width="1"/>
-    ${titleText}${authorText ? `\n    ${authorText}` : ''}${iconsLayer}
+    ${titleText}${bylineText ? `\n    ${bylineText}` : ''}${iconsLayer}
   </g>`;
     }).join('\n  ');
 

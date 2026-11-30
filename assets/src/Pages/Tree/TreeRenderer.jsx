@@ -80,7 +80,7 @@ export default function TreeRenderer({ rawNodes }) {
           <div className="pr-filter-input">
             <input id="pr-filter-input" type="search" list="pr-filter-suggestions"
               value={query} onChange={event => updateQuery(event.target.value)}
-              placeholder="Title, author:, label:, base:, draft:…"
+              placeholder="Title, PR number (123), author:, label:…"
               aria-describedby="pr-filter-help" autoComplete="off" />
             <button type="button" onClick={() => updateQuery('', true)} disabled={!query}>Clear</button>
           </div>

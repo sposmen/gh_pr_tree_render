@@ -13,6 +13,20 @@ test('combined PR filters and quoted labels', () => {
   assert.equal(matchesPR(pr, 'draft:true'), false);
 });
 
+test('PR number filters match exactly and combine with other terms', () => {
+  const pr = { number: 123, title: 'Fix #12', author: { login: 'ana' } };
+  assert.equal(matchesPR(pr, '123 author:ana'), true);
+  assert.equal(matchesPR(pr, 'number:123'), true);
+  assert.equal(matchesPR(pr, 'number:#123'), false);
+  assert.equal(matchesPR(pr, '12 OR number:12'), false);
+  assert.equal(matchesPR(pr, '"12"'), true);
+  assert.equal(matchesPR(pr, '#123'), false);
+  assert.equal(matchesPR({}, 'number:'), false);
+  assert.ok(filterSuggestions([pr], '1').includes('123'));
+  assert.deepEqual(filterSuggestions([pr], '#1'), []);
+  assert.ok(filterSuggestions([pr], 'author:ana number:1').includes('author:ana number:123'));
+});
+
 test('filter preserves ancestors and excludes unrelated branches', () => {
   const nodes = [
     { id: 'main', data: {} },

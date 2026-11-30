@@ -1,6 +1,8 @@
 const tokenize = (query) => query.match(/(?:[^\s"]+|"[^"]*"?)+/g) || [];
 const normalize = (value) => String(value || '').toLowerCase();
 const quote = (value) => /\s/.test(value) ? `"${value}"` : value;
+const prNumberPattern = /^\d+$/;
+const hasPRNumber = (pr) => Number.isInteger(pr.number) && pr.number > 0;
 
 export function matchesPR(pr, query) {
   const tokens = tokenize(query);
@@ -16,6 +18,9 @@ export function matchesPR(pr, query) {
     const separator = token.indexOf(':');
     const key = separator < 0 ? '' : normalize(token.slice(0, separator));
     const value = normalize((separator < 0 ? token : token.slice(separator + 1)).replaceAll('"', ''));
+    if (key === 'number' || (separator < 0 && prNumberPattern.test(token))) {
+      return hasPRNumber(pr) && prNumberPattern.test(value) && pr.number === Number(value);
+    }
     switch (key) {
       case 'author': return normalize(pr.author?.login) === value;
       case 'label': return (pr.labels?.nodes || []).some(label => normalize(label.name) === value);
@@ -57,11 +62,12 @@ export function filterSuggestions(prs, query) {
   const tokens = tokenize(query);
   const current = /\s$/.test(query) ? '' : (tokens.pop() || '');
   const prefix = /\s$/.test(query) ? query : query.slice(0, query.length - current.length);
-  const options = ['author:', 'label:', 'base:', 'draft:true', 'draft:false',
+  const options = ['number:', 'author:', 'label:', 'base:', 'draft:true', 'draft:false',
     'review:approved', 'review:changes_requested', 'review:review_required',
     'conflicts:true', 'conflicts:false'];
   if (tokens.length && tokens[tokens.length - 1] !== 'OR') { options.unshift('OR'); }
   prs.forEach(pr => {
+    if (hasPRNumber(pr)) { options.push(String(pr.number), `number:${pr.number}`); }
     if (pr.author?.login) { options.push(`author:${quote(pr.author.login)}`); }
     options.push(`base:${quote(pr.baseRefName)}`);
     (pr.labels?.nodes || []).forEach(label => options.push(`label:${quote(label.name)}`));
