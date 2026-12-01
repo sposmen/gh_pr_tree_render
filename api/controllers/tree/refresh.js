@@ -20,13 +20,13 @@ module.exports = {
   exits: {},
 
   fn: async function ({ owner, repo }) {
-    const { octokit, error: tokenError } = await buildOctokit();
+    const { octokit, namespace, error: tokenError } = await buildOctokit(this.req.session.login);
     if (tokenError) {
       return { nodes: null, error: tokenError };
     }
     let nodes = null; let errorMessage = null;
     try {
-      nodes = await getPRNodes({ octokit, owner, repo, forceRefresh: true });
+      nodes = await getPRNodes({ octokit, namespace, owner, repo, forceRefresh: true });
     } catch (error) {
       errorMessage = error.message;
     }

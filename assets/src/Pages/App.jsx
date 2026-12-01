@@ -14,7 +14,8 @@ import Home from "./Home";
 import { treeRoutes } from "./Tree/Tree";
 import { configRoutes } from "./Config";
 
-const router = createBrowserRouter([
+import { Account } from './Account';
+const privateRouter = () => createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
@@ -35,10 +36,16 @@ const router = createBrowserRouter([
   },
 ]);
 
-const App = () => {
-  return <RouterProvider router={router} />;
-};
+async function start() {
+  if (['/login','/register','/terms'].includes(location.pathname)) { root.render(<ThemeProvider><Account /></ThemeProvider>); return; }
+  try {
+    const response = await fetch('/api/v1/session');
+    if (response.status === 401) { location.replace('/login'); return; }
+    if (!response.ok) { throw Error(); }
+    root.render(<ThemeProvider><RouterProvider router={privateRouter()} /></ThemeProvider>);
+  } catch { root.render(<p>No se pudo conectar al servidor.</p>); }
+}
 
 const root = createRoot(document.getElementById('root'));
 
-root.render(<ThemeProvider><App /></ThemeProvider>);
+start();

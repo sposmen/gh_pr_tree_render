@@ -18,7 +18,8 @@ module.exports.session = {
   * of your users, forcing them to log in again.                             *
   *                                                                          *
   ***************************************************************************/
-  secret: '50afd9f2a7a065f24cda4f202125a860',
+  secret: require('node:crypto').randomBytes(48).toString('hex'),
+  cookie: { httpOnly: true, sameSite: 'strict', secure: Boolean(process.env.APP_TLS_CERT), maxAge: 8*3600000 },
 
 
   /***************************************************************************

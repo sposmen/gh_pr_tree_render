@@ -53,7 +53,7 @@ function SavedOwners({ savedOwners }) {
     setBusy(true);
     setError(null);
     try {
-      await axios.post('/api/v1/owner', { login: trimmed });
+      await axios.post('/api/v1/owner', { login: trimmed }, { headers: { 'X-App-Request': '1' } });
       setLogin('');
       revalidator.revalidate();
     } catch (err) {
@@ -67,7 +67,7 @@ function SavedOwners({ savedOwners }) {
     setBusy(true);
     setError(null);
     try {
-      await axios.delete(`/api/v1/owner/${id}`);
+      await axios.delete(`/api/v1/owner/${id}`, { headers: { 'X-App-Request': '1' } });
       revalidator.revalidate();
     } catch (err) {
       setError(err.response?.data?.message || err.message);

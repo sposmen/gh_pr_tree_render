@@ -39,13 +39,13 @@ Docker configuration lives in `Dockerfile`, `docker-compose.yml`, and `docker-en
   - `GET /api/v1/tree/:owner` — Repositories.
   - `GET /api/v1/tree/:owner/:repo` — PR data.
   - `POST /api/v1/tree/:owner/:repo/refresh` — Refresh PR data.
-- `config/blueprints.js` — REST blueprints enabled under `/api/v1`, including Config and Repo model CRUD.
+- `config/blueprints.js` — Automatic blueprint routes disabled. Account/config/bookmark endpoints in `lib/account-routes.js`; `config/http.js` protects the API, sockets disabled.
 - `config/policies.js` — No explicit access-control policies configured.
 - `config/datastores.js` — SQLite at `.tmp/db.sqlite`.
 - `config/bootstrap.js` + `lib/initialize-sqlite.js` — Create missing SQLite tables transactionally on startup, including with production `migrate: 'safe'`. Existing tables/data are preserved; future schema changes need explicit migrations.
 - `config/env/production.js` — Production SQLite path supports `SQLITE_PATH`.
 
-The token is configured through `/config` and persisted in Config as `github_token`. Never print or commit tokens, database files, or private repository payloads. Do not assume this application is safe to expose publicly without access-control hardening.
+Legacy shared token and cache are discarded at startup. `/config` stores an AES-GCM token per account with a key derived from a local master key; cache namespaces rotate with credentials. Registration requires a one-use invitation and terms acceptance. See README for local and TLS LAN setup. Never print or commit tokens, database files, or private repository payloads. Do not assume this application is safe to expose publicly without access-control hardening.
 
 ### Frontend
 
@@ -80,7 +80,7 @@ These are observed gaps and proposed follow-ups, not implemented capabilities or
 
 ### High priority — security and correctness
 
-- [ ] Protect Config/token APIs and refresh endpoints with appropriate authentication/authorization before public deployment. Audit blueprint exposure (REST, actions, shortcuts), token responses/storage, and access to private cached repository data.
+- [ ] Independently audit local multiuser controls before considering any public deployment.
 - [ ] Fix/verify GitHub PR ordering (`last: 100` with descending order), add cursor pagination, and expose truncation/loaded totals clearly. Labels are also limited to the first 10 per PR; organization listing requests only the first 100.
 - [ ] Extend existing graph/filter tests with branch delimiting, cache expiry, refresh, and GitHub error coverage.
 - [ ] Address graph identity collisions: branch-only keys can conflate PRs from forks; replacing dots with underscores can also collide. Define stable identities and dependency resolution.

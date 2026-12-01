@@ -1,95 +1,84 @@
-import axios from "axios";
-import { useEffect, useState } from "react";
-import Col from "react-bootstrap/Col" ;
-import Container from "react-bootstrap/Container" ;
-import InputGroup from "react-bootstrap/InputGroup" ;
-import Row from "react-bootstrap/Row" ;
-import Form from "react-bootstrap/Form" ;
-import { Eye, EyeSlashFill } from "react-bootstrap-icons";
-import ToastContainer from "react-bootstrap/ToastContainer";
-import Toast from "react-bootstrap/Toast";
+import { useRef, useState } from 'react';
+import { useLoaderData } from 'react-router-dom';
+import { AccountCard, Field, passwordHint } from '../Components/AccountForm';
+import { post } from './Account';
 
-const DEFAULT_CONFIGS = [
-  { name: 'github_token', value: '' }
-];
-
-export const configRoutes = [
-  {
-    path: "config",
-    element: <Config />,
-  }
-]
-
-function Config() {
-  const [configs, setConfigs] = useState([...DEFAULT_CONFIGS])
-  const [show, setShow] = useState(false);
-  const [msg, setMsg] = useState('');
-  const [showPass, setShowPass] = useState(false);
-  const clickHandler = () => {
-    setShowPass((prev) => !prev);
-  };
-
-  const reFetch = () => axios.get('/api/v1/config').then(processResponse);
-  const showMsg = (configName) => {
-    setMsg(`Config: '${configName}' stored`);
-    setShow(true);
-  }
-
-  const onConfigBlur = (name) => (
-    ({ currentTarget: { value } }) => {
-      const { id, value: oldValue } = configs.find(({ name: configName }) => configName === name)
-
-      if (oldValue === value) return;
-
-      const [method, url, body] = (() => {
-        if (id) {
-          return ['patch', `/api/v1/config/${id}`, { value }]
-        } else {
-          return ['post', `/api/v1/config`, { name, value }]
-        }
-      })()
-
-      axios[method](url, body).then(() => showMsg(name)).then(reFetch)
-    }
-  )
-
-  const processResponse = ({ data: fetchedConfigs }) => {
-    const stageConfigs = [...configs];
-    fetchedConfigs.forEach(({ id, name, value }) => {
-      const config = stageConfigs.find(({ name: configName }) => configName === name)
-      config.id = id;
-      config.value = value
-    })
-    setConfigs(stageConfigs)
-  }
-
-  useEffect(() => reFetch() && undefined, []);
-
-  return <>
-    <h2>Config</h2>
-    <Container fluid="md">
-      {configs.map(({ id, name, value }) => (
-        <Row key={name}>
-          <Col>
-            <Form>
-              <InputGroup className="mb-3">
-                <InputGroup.Text>{name}</InputGroup.Text>
-                <Form.Control type={showPass ? 'text':'password'} placeholder="Value" aria-label="Value" defaultValue={value} onBlur={onConfigBlur(name)} />
-                <InputGroup.Text onClick={clickHandler}>
-                  {showPass ? <EyeSlashFill /> : <Eye />}
-                </InputGroup.Text>
-              </InputGroup>
-            </Form>
-          </Col>
-        </Row>
-      ))}
-    </Container>
-    <ToastContainer className="p-3" position="top-center">
-      <Toast onClose={() => setShow(false)} show={show} delay={3000} autohide>
-        <Toast.Body>{msg}</Toast.Body>
-      </Toast>
-    </ToastContainer>
-  </>
+function Notice({ notice }) {
+  if (!notice) { return null; }
+  return <p className={`alert alert-${notice.error ? 'danger' : 'success'} mb-0`} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>;
 }
 
-export default Config;
+function TokenSettings({ initial }) {
+  const form = useRef(null);
+  const [configured, setConfigured] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+
+  async function save(token) {
+    if (busy) { return; }
+    setBusy(true); setNotice(null);
+    try {
+      if (!(await post('config', { token })).ok) { throw Error(); }
+      setConfigured(Boolean(token)); form.current.reset();
+      setNotice({ text: token ? 'Token guardado.' : 'Token eliminado.' });
+    } catch { setNotice({ error: true, text: 'No se pudo actualizar el token. Inténtalo de nuevo.' }); }
+    finally { setBusy(false); }
+  }
+
+  return <AccountCard>
+    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+      <h2 className="h4 fw-bold mb-0">Conexión con GitHub</h2>
+      <span className={`badge rounded-pill ${configured ? 'text-bg-success' : 'text-bg-secondary'}`}>{configured ? 'Token guardado' : 'Sin token'}</span>
+    </div>
+    <p className="text-body-secondary">{configured ? 'Puedes reemplazar el token o eliminarlo para desconectar tu cuenta.' : 'Añade un token de acceso personal para consultar tus repositorios.'}</p>
+    <form ref={form} className="d-grid gap-3" onSubmit={e => { e.preventDefault(); save(e.currentTarget.elements.token.value); }}>
+      <Field name="token" label={configured ? 'Nuevo token' : 'Token de GitHub'} type="password" autoComplete="off" disabled={busy} hint="Se guarda cifrado y no vuelve a mostrarse." />
+      <Notice notice={notice} />
+      <div className="d-grid d-sm-flex gap-2">
+        <button className="btn btn-primary fw-semibold" disabled={busy}>Guardar token</button>
+        {configured && <button type="button" className="btn btn-outline-danger" disabled={busy} onClick={() => save('')}>Eliminar token</button>}
+      </div>
+    </form>
+  </AccountCard>;
+}
+
+function PasswordSettings() {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  async function change(event) {
+    event.preventDefault();
+    if (busy) { return; }
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true); setNotice(null);
+    try {
+      if (!(await post('password', data)).ok) { throw Error(); }
+      location.replace('/login');
+    } catch { setNotice({ error: true, text: 'No se pudo cambiar la contraseña. Revisa los datos e inténtalo de nuevo.' }); }
+    finally { setBusy(false); }
+  }
+  return <AccountCard>
+    <h2 className="h4 fw-bold">Cambiar contraseña</h2>
+    <p className="text-body-secondary">Al guardar tendrás que volver a iniciar sesión. Tu token de GitHub no cambiará.</p>
+    <form onSubmit={change} className="d-grid gap-3">
+      <Field name="current" label="Contraseña actual" type="password" autoComplete="current-password" />
+      <Field name="password" label="Nueva contraseña" type="password" autoComplete="new-password" minLength={15} maxLength={512} hint={passwordHint} />
+      <Notice notice={notice} />
+      <button className="btn btn-primary fw-semibold me-sm-auto" disabled={busy}>{busy ? 'Guardando…' : 'Cambiar contraseña'}</button>
+    </form>
+  </AccountCard>;
+}
+
+function Config() {
+  const { configured } = useLoaderData();
+  return <div className="mx-auto d-grid gap-4 py-3" style={{ maxWidth: '40rem' }}>
+    <header><p className="small text-primary fw-semibold mb-2">Tu cuenta</p><h1 className="h2 fw-bold mb-0">Configuración</h1></header>
+    <TokenSettings initial={configured} />
+    <PasswordSettings />
+  </div>;
+}
+
+export const configRoutes = [{ path: 'config', element: <Config />, loader: async () => {
+  const response = await fetch('/api/v1/config');
+  if (!response.ok) { throw response; }
+  return response.json();
+} }];

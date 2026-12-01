@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import Sails from 'sails';
+import security from '../lib/accounts.js';
+import initializeSqlite from '../lib/initialize-sqlite.js';
+
+test('token encryption binds ciphertext to account and rejects tampering',()=>{
+  const key=randomBytes(32), a=security.seal(key,'alice','token');
+  assert.notDeepEqual(a,security.seal(key,'bob','token'));
+  assert.equal(security.open(key,'alice',a),'token');
+  assert.throws(()=>security.open(key,'bob',a)); a[28]^=1;
+  assert.throws(()=>security.open(key,'alice',a));
+});
+
+test('registration, sessions, config and cached PRs are account scoped',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pr-auth-')); const app=new Sails.Sails();
+  process.env.APP_KEY_FILE=join(dir,'master');
+  await new Promise((ok,fail)=>app.lift({port:'0',environment:'test',log:{level:'error'}, hooks:{grunt:false,sockets:false},models:{migrate:'safe'},datastores:{default:{adapter:'sails-sqlite',url:join(dir,'temp.sqlite')}}},err=>err?fail(err):ok()));
+  t.after(async()=>{await new Promise(ok=>app.lower(ok));rmSync(dir,{recursive:true,force:true});});
+  const base=`http://127.0.0.1:${app.hooks.http.server.address().port}/api/v1/`;
+  const call=(path,cookie='',body,csrf=true)=>fetch(base+path,{method:body?'POST':'GET',headers:{cookie,'Content-Type':'application/json',...(csrf?{'X-App-Request':'1'}:{})},body:body&&JSON.stringify(body)});
+  assert.equal((await call('config')).status,401);
+  const password='three words for testing';
+  async function register(login){const invite=randomBytes(24).toString('hex'); process.env.APP_INVITE_HASH=security.digest(invite);
+    const data={login,name:'Tester',password,invite,accepted:'1'};
+    assert.equal((await call('register','',{...data,accepted:false})).status,400);
+    assert.equal((await call('register','',{...data,password:'short'})).status,400);
+    const r=await call('register','',data);assert.equal(r.status,204);
+    assert.match(r.headers.get('set-cookie'),/HttpOnly/i); assert.match(r.headers.get('set-cookie'),/SameSite=Strict/i);
+    assert.equal((await call('register','',{...data,login:'unused'})).status,409);
+    return r.headers.get('set-cookie').split(';')[0];}
+  const database=app.getDatastore().manager;
+  database.prepare('INSERT INTO config(name,value) VALUES (?,?)').run('github_token','legacy-only');
+  database.prepare('INSERT INTO repo(owner,repo,nodes) VALUES (?,?,?)').run('shared','repo','{}');
+  initializeSqlite(database);
+  const a=await register('alice'), b=await register('bob');
+  assert.equal(security.credentials('alice'),null);
+  assert.equal(await app.models.repo.count({}),0);
+  assert.equal(database.prepare('SELECT count(*) AS n FROM config').get().n,0);
+  assert.notDeepEqual(security.account('alice').verifier,security.account('bob').verifier);
+  assert.equal((await call('config',a,{token:'fake-token'},false)).status,403);
+  assert.equal((await call('config',a,{token:'fake-token'})).status,204);
+  assert.deepEqual(await (await call('config',a)).json(),{configured:true});
+  assert.deepEqual(await (await call('config',b)).json(),{configured:false});
+  const namespace=security.account('alice').namespace;
+  await app.models.repo.create({owner:namespace,repo:JSON.stringify(['org','repo']),nodes:{repository:{pullRequests:{nodes:[{title:'private'}]}}}});
+  assert.deepEqual((await (await call('tree/org/repo',a)).json()).nodes,[{title:'private'}]);
+  const originalFetch=globalThis.fetch;
+  const requests=[];
+  globalThis.fetch=(url,init)=>{
+    if (String(url).startsWith('https://api.github.com/')) {
+      requests.push(new Headers(init.headers).get('authorization'));
+      return Promise.resolve(Response.json({message:'Forbidden'},{status:403}));
+    }
+    return originalFetch(url,init);
+  };
+  t.after(()=>{globalThis.fetch=originalFetch;});
+  assert.equal((await call('config',b,{token:'fake-denied'})).status,204);
+  assert.equal((await (await call('tree/org/repo',b)).json()).nodes,null);
+  assert.equal((await (await call('tree/org/repo/refresh',b,{})).json()).nodes,null);
+  assert.equal(requests.length,2);assert.ok(requests.every(auth=>auth.endsWith('fake-denied')));
+  assert.equal((await call('repo',b)).status,404);
+  assert.deepEqual((await (await call('tree/org/repo',a)).json()).nodes,[{title:'private'}]);
+  assert.equal((await call('config',a,{token:''})).status,204);
+  assert.equal(await app.models.repo.count({owner:namespace}),0);
+  assert.equal((await call('logout',a,{})).status,204);
+  assert.equal((await call('session',a)).status,401);
+  assert.equal((await call('login','',{login:'alice',password:'incorrect'})).status,401);
+  const logged=await call('login','',{login:'alice',password}); assert.equal(logged.status,204);
+  const cookie=logged.headers.get('set-cookie').split(';')[0];
+  await call('config',cookie,{token:'replacement'});
+  assert.equal((await call('password',cookie,{current:password,password:'changed long password phrase'})).status,204);
+  assert.equal((await call('session',cookie)).status,401);
+  assert.equal(security.credentials('alice').value,'replacement');
+  for(let i=0;i<16;i++){await call('login','',{login:'!!!'});}
+  assert.equal((await call('login','',{login:'alice',password})).status,429);
+});

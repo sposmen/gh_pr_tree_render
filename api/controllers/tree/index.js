@@ -52,8 +52,8 @@ const fetchAndStorePRNodes = async ({ octokit, owner, repo, repoRecord }) => {
   return nodes;
 };
 
-const getPRNodes = async ({ octokit, owner, repo, forceRefresh = false }) => {
-  const criteria = { owner, repo };
+const getPRNodes = async ({ octokit, namespace, owner, repo, forceRefresh = false }) => {
+  const criteria = { owner: namespace, repo: JSON.stringify([owner,repo]) };
   const repoRecord = await Repo.findOrCreate(criteria, criteria);
 
   let nodes;
@@ -65,12 +65,12 @@ const getPRNodes = async ({ octokit, owner, repo, forceRefresh = false }) => {
   return nodes.repository.pullRequests.nodes;
 };
 
-const buildOctokit = async () => {
-  const configRecord = await Config.findOne({ name: 'github_token' });
+const buildOctokit = async login => {
+  const configRecord = require('../../../lib/accounts').credentials(login);
   if (!configRecord) {
     return { error: 'GitHub token is not configured. Please set it in the Config page.' };
   }
-  return { octokit: new Octokit({ auth: configRecord.value }) };
+  return { namespace: configRecord.namespace, octokit: new Octokit({ auth: configRecord.value }) };
 };
 
 module.exports = {
@@ -98,13 +98,13 @@ module.exports = {
   exits: {},
 
   fn: async function ({ owner, repo }) {
-    const { octokit, error: tokenError } = await buildOctokit();
+    const { octokit, namespace, error: tokenError } = await buildOctokit(this.req.session.login);
     if (tokenError) {
       return { nodes: null, error: tokenError };
     }
     let nodes = null; let errorMessage = null;
     try {
-      nodes = await getPRNodes({ octokit, owner, repo });
+      nodes = await getPRNodes({ octokit, namespace, owner, repo });
     } catch (error) {
       errorMessage = error.message;
     }

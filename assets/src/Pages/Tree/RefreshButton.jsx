@@ -12,7 +12,7 @@ function RefreshButton() {
     if (isRefreshing || !owner || !repo) return;
     setIsRefreshing(true);
     try {
-      await axios.post(`/api/v1/tree/${owner}/${repo}/refresh`);
+      await axios.post(`/api/v1/tree/${owner}/${repo}/refresh`, {}, { headers: { 'X-App-Request': '1' } });
       revalidator.revalidate();
     } finally {
       setIsRefreshing(false);

@@ -22,6 +22,10 @@ module.exports.routes = {
   *                                                                          *
   ***************************************************************************/
 
+  ...require('../lib/account-routes'),
+  'GET /login': serveApp,
+  'GET /register': serveApp,
+  'GET /terms': serveApp,
   'GET /': serveApp,
   'GET /config': serveApp,
   'GET /tree': serveApp,

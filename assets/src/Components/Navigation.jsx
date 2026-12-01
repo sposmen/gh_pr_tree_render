@@ -1,3 +1,4 @@
+import { post } from '../Pages/Account';
 import Container from "react-bootstrap/Container";
 import Navbar from "react-bootstrap/Navbar";
 import Nav from "react-bootstrap/Nav";
@@ -15,6 +16,8 @@ const Navigation = ()=>{
           <Nav.Link as={Link} to="/">Home</Nav.Link>
           <Nav.Link as={Link} to="/tree">Tree</Nav.Link>
           <Nav.Link as={Link} to="/config">Config</Nav.Link>
+          <Nav.Link href="/terms">Términos</Nav.Link>
+          <button className="btn btn-link" onClick={async()=>{if ((await post('logout')).ok) { location.replace('/login'); }}}>Salir</button>
           <Nav.Link href="https://github.com/sposmen/gh_pr_tree_render"
             target="_blank" rel="noopener noreferrer">
             GitHub

@@ -54,7 +54,7 @@ module.exports = {
   exits: {},
 
   fn: async function ({ owner, after }) {
-    const configRecord = await Config.findOne({ name: 'github_token' });
+    const configRecord = require('../../../lib/accounts').credentials(this.req.session.login);
     if (!configRecord) {
       return { owner, repositories: [], pageInfo: null, error: 'GitHub token is not configured. Please set it in the Config page.' };
     }

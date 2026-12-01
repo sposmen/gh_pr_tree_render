@@ -27,8 +27,8 @@ module.exports = {
   exits: {},
 
   fn: async function () {
-    const savedOwners = await Owner.find().sort('login ASC');
-    const configRecord = await Config.findOne({ name: 'github_token' });
+    const savedOwners = require('../../../lib/accounts').db().prepare('SELECT id,login FROM bookmarks WHERE account=? ORDER BY login').all(this.req.session.login);
+    const configRecord = require('../../../lib/accounts').credentials(this.req.session.login);
     if (!configRecord) {
       return {
         viewer: null,

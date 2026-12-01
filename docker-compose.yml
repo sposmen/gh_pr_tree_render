@@ -5,9 +5,15 @@ services:
     image: gh-pr-tree
     ports:
       - "127.0.0.1:1337:1337"
+    environment:
+      sails_explicitHost: 0.0.0.0
+      APP_KEY_FILE: /keys/master.key
+      APP_INVITE_HASH: ${APP_INVITE_HASH:-}
     volumes:
+      - keys:/keys
       - data:/data
     restart: unless-stopped
 
 volumes:
+  keys:
   data:

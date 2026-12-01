@@ -47,17 +47,21 @@ Explore branch dependencies, find the PRs that matter, and share your repository
 git clone https://github.com/sposmen/gh_pr_tree_render.git
 cd gh_pr_tree_render
 npm ci
+node scripts/invite.js
+# Run the printed export command in this shell, then:
 npm start
 ```
 
 `npm start` builds the frontend and starts the production server.
 
-1. Open **[localhost:1337/config](http://localhost:1337/config)**.
+1. Register at `/register` using the invitation, then open `/config`. For each additional account, generate a fresh invitation and restart with its exported hash. Without an invitation registration is closed.
 2. Save your [GitHub personal access token](https://github.com/settings/tokens).
 3. Go to **[localhost:1337/tree](http://localhost:1337/tree)** and select an owner and repository.
 
 > [!WARNING]
-> Run this app in a trusted local environment. The GitHub token is stored in the local database, and the application does not currently configure access-control policies for its APIs. Do not expose it publicly without securing token/configuration endpoints and private repository data.
+> First startup after upgrading removes the legacy shared token and shared cache. Revoke the old token, including any copies in backups. Each account sets its own token. Back up SQLite and the separate `~/.gh-pr-tree/master.key` (override with `APP_KEY_FILE`) securely. The service can decrypt tokens; PR cache contents are not encrypted. Sessions expire after eight hours and restart requires signing in again.
+
+**Trusted LAN (optional):** keep Vite local. Build and run the Sails server with `APP_LAN_HOST=192.168.1.10 APP_TLS_CERT=/path/to/cert.pem APP_TLS_KEY=/path/to/key.pem npm start` (replace the address and paths). Use a certificate trusted by clients with the LAN hostname/IP in its SAN. Open `https://<host>:1337`, restrict the firewall to the intended network, and do not forward this port on the router. Without TLS configuration the native server binds to loopback.
 
 ### Open a tree directly
 
@@ -110,6 +114,8 @@ Build the image and run it with persistent SQLite storage:
 docker build -t gh-pr-tree .
 docker run -d --name gh-pr-tree \
   -p 127.0.0.1:1337:1337 \
+  -e APP_INVITE_HASH -e sails_explicitHost=0.0.0.0 \
+  -e APP_KEY_FILE=/keys/master.key -v gh-pr-tree-keys:/keys \
   -v gh-pr-tree-data:/data \
   --restart unless-stopped \
   gh-pr-tree

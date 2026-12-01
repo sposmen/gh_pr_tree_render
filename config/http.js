@@ -36,6 +36,7 @@ module.exports.http = {
       'requestLogger',
       'cookieParser',
       'session',
+      'accountGuard',
       'bodyParser',
       'compress',
       // 'poweredBy',
@@ -44,8 +45,22 @@ module.exports.http = {
       'favicon',
     ],
 
+    accountGuard(req, res, next) {
+      if (req.session?.login && !(req.session.until > Date.now())) { delete req.session.login; }
+      if (/^\/api\//i.test(req.path)) {
+        if (req.session?.login) {
+          const { account,digest } = require('../lib/accounts');
+          const row=account(req.session.login);
+          if (!row || req.session.version !== digest(row.salt)) { delete req.session.login; }
+        }
+        res.set('Cache-Control','no-store');
+        if (!/^\/api\/v1\/(login|register)$/.test(req.path) && !req.session?.login) { return res.sendStatus(401); }
+        if (!['GET','HEAD'].includes(req.method) && req.get('X-App-Request') !== '1') { return res.sendStatus(403); }
+      }
+      return next();
+    },
     requestLogger: function (req, res, next) {
-      sails.log.debug(req.method, req.url);
+      sails.log.debug(req.method, req.path);
       next();
     },
 
