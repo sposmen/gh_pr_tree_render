@@ -1,4 +1,5 @@
 import axios from "axios";
+import { useLanguage } from '../../Language';
 import { useState } from "react";
 import { useLoaderData, useParams } from "react-router-dom";
 import Container from "react-bootstrap/Container";
@@ -12,6 +13,7 @@ export async function ownerReposLoader({ params: { owner } }) {
 }
 
 export default function OwnerRepos() {
+  const { t } = useLanguage();
   const initial = useLoaderData();
   const { owner } = useParams();
   const [repositories, setRepositories] = useState(initial.repositories || []);
@@ -39,19 +41,19 @@ export default function OwnerRepos() {
     }
   };
 
-  if (error) return <Container className="py-3">{error}</Container>;
+  if (error) return <Container className="py-3" role="alert">{t('Could not load repositories. Check your GitHub token and try again.')}</Container>;
 
   return (
     <Container className="py-3" style={{ overflow: 'auto', height: '100%' }}>
-      <h4>{owner} / repositories</h4>
+      <h4>{owner} / {t('repositories')}</h4>
       <ListGroup>
         {repositories.length === 0 && (
-          <ListGroup.Item className="text-muted">No repositories.</ListGroup.Item>
+          <ListGroup.Item className="text-muted">{t('No repositories.')}</ListGroup.Item>
         )}
         {repositories.map((r) => (
           <ListGroup.Item key={r.name}>
             <RepoLink owner={owner} repo={r.name} />
-            {r.isPrivate && <span className="text-muted"> (private)</span>}
+            {r.isPrivate && <span className="text-muted"> ({t('private')})</span>}
             {r.description && <div className="text-muted small">{r.description}</div>}
           </ListGroup.Item>
         ))}
@@ -59,7 +61,7 @@ export default function OwnerRepos() {
       {pageInfo?.hasNextPage && (
         <div className="py-3 text-center">
           <Button variant="outline-primary" onClick={loadMore} disabled={loading}>
-            {loading ? 'Loading...' : 'Load more'}
+            {t(loading ? 'Loading...' : 'Load more')}
           </Button>
         </div>
       )}

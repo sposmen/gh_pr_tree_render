@@ -1,34 +1,7 @@
 import axios from "axios";
+import { useLanguage } from '../../Language';
 import TreeRenderer from "components/Pages/Tree/TreeRenderer";
 import { useLoaderData } from "react-router-dom";
-import OwnersList, { ownersLoader } from "./OwnersList";
-import OwnerRepos, { ownerReposLoader } from "./OwnerRepos";
-
-export const treeRoutes = [
-  {
-    path: "tree",
-    element: <OwnersList />,
-    loader: ownersLoader,
-  },
-  {
-    path: "tree/:owner",
-    element: <OwnerRepos />,
-    loader: ownerReposLoader,
-  },
-  {
-    path: "tree/:owner/:repo",
-    element: <Tree />,
-    loader: loader,
-    shouldRevalidate: shouldRevalidateTree,
-  },
-  {
-    path: "tree/:owner/:repo/*",
-    element: <Tree />,
-    loader: loader,
-    shouldRevalidate: shouldRevalidateTree,
-  }
-]
-
 // Local filter changes do not need another GitHub/cache request.
 // Identical URLs still use the default behavior for explicit refreshes.
 export function shouldRevalidateTree({ currentUrl, nextUrl, defaultShouldRevalidate, formMethod }) {
@@ -54,12 +27,13 @@ export async function loader({ params }) {
 }
 
 function Tree() {
+  const { t } = useLanguage();
   const { nodes: rawNodes, error, branch } = useLoaderData();
 
   return (
     <>
-      {error && `${error}`}
-      {!rawNodes && 'Nothing to show'}
+      {error && <p role="alert">{t('Could not load pull requests. Check your GitHub token and try again.')}</p>}
+      {!rawNodes && t('Nothing to show')}
       {rawNodes && (
         <>
           <TreeRenderer rawNodes={rawNodes}/>

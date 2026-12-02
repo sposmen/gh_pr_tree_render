@@ -1,4 +1,5 @@
 import axios from "axios";
+import { useLanguage } from '../../Language';
 import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router-dom";
 import Container from "react-bootstrap/Container";
@@ -17,6 +18,7 @@ export async function ownersLoader() {
 }
 
 function OwnerItem({ login, avatarUrl, onDelete }) {
+  const { t } = useLanguage();
   return (
     <ListGroup.Item className="d-flex justify-content-between align-items-center">
       <RepoLink owner={login}>
@@ -32,7 +34,7 @@ function OwnerItem({ login, avatarUrl, onDelete }) {
         {login}
       </RepoLink>
       {onDelete && (
-        <Button variant="outline-danger" size="sm" onClick={onDelete} title="Remove">
+        <Button variant="outline-danger" size="sm" onClick={onDelete} title={t('Remove')} aria-label={t('Remove')}>
           <Trash />
         </Button>
       )}
@@ -41,6 +43,7 @@ function OwnerItem({ login, avatarUrl, onDelete }) {
 }
 
 function SavedOwners({ savedOwners }) {
+  const { t } = useLanguage();
   const revalidator = useRevalidator();
   const [login, setLogin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,8 +59,8 @@ function SavedOwners({ savedOwners }) {
       await axios.post('/api/v1/owner', { login: trimmed }, { headers: { 'X-App-Request': '1' } });
       setLogin('');
       revalidator.revalidate();
-    } catch (err) {
-      setError(err.response?.data?.message || err.message);
+    } catch {
+      setError('Could not update saved owners.');
     } finally {
       setBusy(false);
     }
@@ -69,8 +72,8 @@ function SavedOwners({ savedOwners }) {
     try {
       await axios.delete(`/api/v1/owner/${id}`, { headers: { 'X-App-Request': '1' } });
       revalidator.revalidate();
-    } catch (err) {
-      setError(err.response?.data?.message || err.message);
+    } catch {
+      setError('Could not update saved owners.');
     } finally {
       setBusy(false);
     }
@@ -78,22 +81,23 @@ function SavedOwners({ savedOwners }) {
 
   return (
     <>
-      <h4>Saved owners</h4>
+      <h4>{t('Saved owners')}</h4>
       <Form onSubmit={add} className="mb-2">
         <InputGroup>
           <Form.Control
-            placeholder="owner login (user or org)"
+            placeholder={t('owner login (user or org)')}
+            aria-label={t('owner login (user or org)')}
             value={login}
             onChange={(e) => setLogin(e.target.value)}
             disabled={busy}
           />
-          <Button type="submit" disabled={busy || !login.trim()}>Add</Button>
+          <Button type="submit" disabled={busy || !login.trim()}>{t('Add')}</Button>
         </InputGroup>
       </Form>
-      {error && <div className="text-danger small mb-2">{error}</div>}
+      {error && <div className="text-danger small mb-2" role="alert">{t(error)}</div>}
       <ListGroup>
         {savedOwners.length === 0 && (
-          <ListGroup.Item className="text-muted">No saved owners.</ListGroup.Item>
+          <ListGroup.Item className="text-muted">{t('No saved owners.')}</ListGroup.Item>
         )}
         {savedOwners.map((o) => (
           <OwnerItem key={o.id} login={o.login} onDelete={() => remove(o.id)} />
@@ -104,24 +108,25 @@ function SavedOwners({ savedOwners }) {
 }
 
 export default function OwnersList() {
+  const { t } = useLanguage();
   const { viewer, organizations, savedOwners = [], error } = useLoaderData();
 
   return (
     <Container className="py-3" style={{ overflow: 'auto', height: '100%' }}>
-      {error && <div className="text-warning mb-3">{error}</div>}
+      {error && <div className="text-warning mb-3" role="alert">{t('Could not load owners. Check your GitHub token and try again.')}</div>}
       <Row>
         <Col md={6}>
-          <h4>User</h4>
+          <h4>{t('User')}</h4>
           <ListGroup className="mb-4">
             {viewer
               ? <OwnerItem login={viewer.login} avatarUrl={viewer.avatarUrl} />
               : <ListGroup.Item className="text-muted">—</ListGroup.Item>}
           </ListGroup>
 
-          <h4>Organizations</h4>
+          <h4>{t('Organizations')}</h4>
           <ListGroup>
             {organizations.length === 0 && (
-              <ListGroup.Item className="text-muted">No organizations.</ListGroup.Item>
+              <ListGroup.Item className="text-muted">{t('No organizations.')}</ListGroup.Item>
             )}
             {organizations.map((org) => (
               <OwnerItem key={org.login} login={org.login} avatarUrl={org.avatarUrl} />

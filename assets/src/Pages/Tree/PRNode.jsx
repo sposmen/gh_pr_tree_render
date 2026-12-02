@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useLanguage } from '../../Language';
 import { Handle, Position } from '@xyflow/react';
 import { BoxArrowInUpRight, Search } from "react-bootstrap-icons";
 import { Link, useParams } from "react-router-dom";
@@ -11,6 +12,7 @@ const reviewStatuses = {
 };
 
 export function PRNode({ data: node }) {
+  const { t } = useLanguage();
   const { owner, repo } = useParams();
   const {headRefName: branch} = node;
   const tooltipId = useId();
@@ -39,33 +41,33 @@ export function PRNode({ data: node }) {
             style={{ backgroundColor: status.color }}
             tabIndex={0}
             role="img"
-            aria-label={status.label}
+            aria-label={t(status.label)}
             aria-describedby={tooltipId}
           />
           <span className="pr-review-popover" role="tooltip" id={tooltipId}>
-            <strong>{status.label}</strong>
-            <span>Latest review per person</span>
+            <strong>{t(status.label)}</strong>
+            <span>{t('Latest review per person')}</span>
             {!node.reviews
-              ? <span>Refresh to load reviews.</span>
+              ? <span>{t('Refresh to load reviews.')}</span>
               : reviewers.size === 0
-                ? <span>No submitted reviews.</span>
+                ? <span>{t('No submitted reviews.')}</span>
                 : [...reviewers].map(([login, state]) => (
                   <span key={login}>
                     {state === 'APPROVED'
-                      ? `Approved by @${login}`
-                      : `@${login}: ${reviewLabels[state] || state}`}
+                      ? t('Approved by @{login}', { login: login === 'Deleted user' ? t(login) : login })
+                      : `@${login === 'Deleted user' ? t(login) : login}: ${t(reviewLabels[state] || state)}`}
                   </span>
                 ))}
             {node.reviews?.pageInfo?.hasPreviousPage && (
-              <span>Only the latest 100 reviews are included.</span>
+              <span>{t('Only the latest 100 reviews are included.')}</span>
             )}
           </span>
         </span>
         {node.title}&nbsp;
-        <Link to={`/tree/${owner}/${repo}/${branch}`} reloadDocument>
+        <Link to={`/tree/${owner}/${repo}/${branch}`} reloadDocument aria-label={t('Focus branch')}>
           <Search/>
         </Link>&nbsp;
-        <a href={node.url} target={'_blank'}>
+        <a href={node.url} target={'_blank'} rel="noreferrer" aria-label={t('Open pull request')}>
           <BoxArrowInUpRight />
         </a>
         <br />

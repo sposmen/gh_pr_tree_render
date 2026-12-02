@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../Language';
 import { getSmoothStepPath, Position, useReactFlow } from '@xyflow/react';
 import { Download } from 'react-bootstrap-icons';
 import { useParams } from 'react-router-dom';
@@ -41,6 +42,7 @@ const wrapText = (text, maxCharsPerLine = 38, maxLines = 2) => {
 };
 
 function DownloadButton({ fileNameBase }) {
+  const { t } = useLanguage();
   const { getNodes, getEdges } = useReactFlow();
   const { owner, repo } = useParams();
 
@@ -172,7 +174,7 @@ function DownloadButton({ fileNameBase }) {
 
   return (
     <button className="tree-action-btn" onClick={onClick}>
-      Download Image <Download />
+      {t('Download Image')} <Download />
     </button>
   );
 }

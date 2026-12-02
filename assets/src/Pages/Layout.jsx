@@ -1,13 +1,15 @@
 import Navigation from "../Components/Navigation";
+import { useLanguage } from '../Language';
 import Container from "react-bootstrap/Container";
 import { Outlet, useNavigation } from 'react-router-dom';
 
 
 export const Layout = () => {
+  const { t } = useLanguage();
   const { state } = useNavigation();
   const renderBody= ()=>{
     if (state === "loading") {
-      return 'Loading...';
+      return t('Loading...');
     }
     return <Outlet />;
   }

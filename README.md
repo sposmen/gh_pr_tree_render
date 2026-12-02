@@ -32,6 +32,7 @@ Explore branch dependencies, find the PRs that matter, and share your repository
 - **Repository browsing** — Explore your GitHub user, organizations, and repositories.
 - **Cached data + manual refresh** — Reuse results for 30 minutes or fetch fresh data on demand.
 - **SVG export** — Download a diagram with links to PRs and branch views.
+- **English / Español** — Browser-language detection with a language selector on navigation and account screens. Your selection is saved on this browser; unsupported browser languages fall back to English. PR/repository content and filter qualifiers remain unchanged.
 
 ## 🚀 Quick start
 
@@ -71,6 +72,12 @@ http://localhost:1337/tree/<OWNER>/<REPO>/<BRANCH>
 ```
 
 The optional branch path focuses the graph on that branch's ancestors and descendants.
+
+### Asset analysis and lazy loading
+
+Run `npm run build:analyze`, then open `.tmp/analysis/bundle.html` in a browser (on macOS: `open .tmp/analysis/bundle.html`). The report includes module contributions and gzip/Brotli estimates; it is not included in served production assets.
+
+Account screens and the private app shell load with `React.lazy` and a translated `Suspense` fallback. Private pages load through React Router lazy routes. React Flow, Dagre and graph CSS are downloaded only when opening a repository graph—not on login, Home, Config or repository browsing. Router loading states handle route/data loading; `Suspense` alone does not split code or handle ordinary API requests. Failed chunk downloads show the error screen.
 
 ## 🔎 Filter your tree
 
@@ -156,6 +163,8 @@ Runs **Vite at [localhost:9000](http://localhost:9000)** and **Sails at localhos
 | `npm run start:dev` | Frontend and backend development servers |
 | `npm start` | Build and start in production mode |
 | `npm run build` | Create production assets in `.tmp/public` |
+| `npm run build:analyze` | Build and generate an interactive asset treemap at `.tmp/analysis/bundle.html` |
+| `npm run test:bundle` | Build and check lazy route boundaries, deferred graph CSS and the 500 kB JS chunk budget |
 | `npm run start-app` | Start the production server with existing assets |
 | `npm run lint` | ESLint with zero warnings |
 | `npm test` | Run lint and Node's built-in test runner |

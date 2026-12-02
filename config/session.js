@@ -13,12 +13,15 @@ module.exports.session = {
 
   /***************************************************************************
   *                                                                          *
-  * Session secret is automatically generated when your new app is created   *
-  * Replace at your own risk in production-- you will invalidate the cookies *
-  * of your users, forcing them to log in again.                             *
+  * Sessions and their signing key survive restarts. Keep SQLite and the     *
+  * master key persistent; changing the master key invalidates cookies and   *
+  * also prevents decrypting existing GitHub tokens.                         *
   *                                                                          *
   ***************************************************************************/
-  secret: require('node:crypto').randomBytes(48).toString('hex'),
+  secret: require('../lib/session-secret')(),
+  adapter: require('../lib/sqlite-session-store'),
+  saveUninitialized: false,
+  resave: false,
   cookie: { httpOnly: true, sameSite: 'strict', secure: Boolean(process.env.APP_TLS_CERT), maxAge: 8*3600000 },
 
 

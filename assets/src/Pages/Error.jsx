@@ -1,16 +1,14 @@
-import { useRouteError } from "react-router-dom";
+import { LanguageSelector, useLanguage } from '../Language';
 
 export default function ErrorPage() {
-  const error = useRouteError();
-  console.error(error);
+  const { t } = useLanguage();
 
   return (
     <div id="error-page">
-      <h1>Oops!</h1>
-      <p>Sorry, an unexpected error has occurred.</p>
-      <p>
-        <i>{error.statusText || error.message}</i>
-      </p>
+      <LanguageSelector />
+      <h1>{t('Oops!')}</h1>
+      <p role="alert">{t('Sorry, an unexpected error has occurred.')}</p>
+      <a href="/">{t('Home')}</a>
     </div>
   );
 }

@@ -12,6 +12,8 @@ A web app that visualizes GitHub pull request dependencies as an interactive gra
 npm run start:dev   # Vite (9000) + Sails (1337), in parallel
 npm start           # Build assets, then start production server
 npm run build       # Vite production build (build:prod is also available)
+npm run build:analyze # Build + interactive treemap at .tmp/analysis/bundle.html
+npm run test:bundle # Build + check lazy boundaries and 500 kB JS chunk budget
 npm run start-app   # NODE_ENV=production node app.js
 npm run lint        # ESLint, zero warnings
 npm test            # ESLint + Node built-in graph/filter tests
@@ -49,11 +51,13 @@ Legacy shared token and cache are discarded at startup. `/config` stores an AES-
 
 ### Frontend
 
+- `assets/src/Language.jsx` — English/Spanish context and language selector on navigation, account/terms and error screens. Saved localStorage `language` takes priority over the first supported `navigator.languages` locale; fallback is English. Updates `<html lang>` and switches text without resetting forms or filters. `assets/src/i18n/messages.mjs` stores bilingual source-phrase pairs; `core.mjs` handles detection, fallback and named interpolation. Translate UI at render time (keep message keys in state), not repository/PR content or filter syntax. Shared `Field` translates its label/hint keys. Unrecognized API errors use localized generic UI messages rather than exposing raw server text.
+
 - `assets/src/Theme.jsx` — Shared System/Light/Dark preference, persisted in localStorage. Synchronizes Bootstrap `data-bs-theme` and React Flow 13's `forceColorMode`. Theme selector lives in Navigation. PR status backgrounds remain pastel with explicit dark text in both modes; SVG exports stay light and independent of the UI theme.
 
-- `vite.config.mjs` — Frontend root `assets/src`, build output `.tmp/public`, `components` alias to `assets/src`, development `/api` proxy to Sails.
-- `assets/src/Pages/App.jsx` — React root and routing/layout setup.
-- `assets/src/Pages/Tree/Tree.jsx` — Tree routes and data loaders; branch selection is frontend-side.
+- `vite.config.mjs` — Frontend root `assets/src`, build output `.tmp/public` with a Vite manifest, `components` alias to `assets/src`, development `/api` proxy to Sails. `rollup-plugin-visualizer` runs only in analyze mode; its report stays outside public assets at `.tmp/analysis/bundle.html`.
+- `assets/src/Pages/App.jsx` — React root; public account pages and private app shell use React.lazy + localized Suspense fallback with a chunk-error boundary. `PrivateApp.jsx` defines React Router lazy routes for Home, Config, owners, repositories and the graph, with initial-route and navigation loading states. Graph JS (React Flow/Dagre) and CSS load only on graph routes; avoid eager imports across these boundaries. Shared account requests live in `assets/src/account-api.js` to avoid importing account UI into navigation.
+- `assets/src/Pages/Tree/Tree.jsx` — Lazy graph route and data loader; branch selection is frontend-side. Query-only revalidation behavior is retained by the lazy route.
 - `assets/src/Pages/Tree/OwnersList.jsx`, `OwnerRepos.jsx` — Browsing screens.
 - `assets/src/Pages/Config.jsx` — Token configuration UI.
 - `assets/src/Pages/Tree/TreeRenderer.jsx` — React Flow graph, query state, filter UI, suggestions, and match count.
@@ -102,7 +106,7 @@ These are observed gaps and proposed follow-ups, not implemented capabilities or
 - [x] Standardize on npm, one lockfile, npm test scripts, and Node 26.
 - [ ] Add CI checks for lint, real tests, and production builds.
 - [ ] Refresh README setup/development/deployment documentation and review remaining legacy Grunt tooling and unused dependencies before removal.
-- [ ] Review production bundle splitting: current build reports a JavaScript chunk larger than 500 kB.
+- [x] Split frontend by route/feature with lazy loading and an opt-in asset analyzer. Baseline single JS chunk ~763.5 kB became ~235.3 kB entry, ~131.7 kB private shell and ~312.9 kB deferred graph (minified; remaining route/shared chunks are smaller). `npm run test:bundle` guards lazy boundaries and the 500 kB JS budget. The separate react-compiler-runtime `use no memo` bundler warning remains.
 - [ ] Verify Docker production workflow, persistent SQLite volume/backups, and configuration. Database data defaults to `.tmp`; `npm run clean` now deletes only `.tmp/public`, preserving the database.
 - [ ] Review GitHub client initialization (asynchronous module-level imports), rate-limit/error handling, concurrent refreshes, and cache invalidation when credentials change.
 

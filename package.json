@@ -1,7 +1,9 @@
 {
   "name": "gh-pr-tree-render",
   "private": true,
-  "engines": { "node": ">=26.0.0 <27" },
+  "engines": {
+    "node": ">=26.0.0 <27"
+  },
   "version": "1.0.0",
   "description": "a Sails application",
   "keywords": [],
@@ -34,6 +36,7 @@
     "globals": "^17.14.0",
     "npm-run-all": "^4.1.5",
     "rimraf": "^6.1.4",
+    "rollup-plugin-visualizer": "^7.3.0",
     "sass": "^1.108.2",
     "vite": "^8.4.0",
     "vite-plugin-compression2": "^2.5.4"
@@ -44,6 +47,7 @@
     "start:debug": "npm-run-all --parallel open:client debug",
     "open:client": "vite",
     "build": "vite build",
+    "build:analyze": "vite build --mode analyze",
     "build:dev": "vite build --mode development",
     "build:prod": "vite build",
     "clean": "rimraf .tmp/public",
@@ -52,6 +56,7 @@
     "start-dev": "NODE_ENV=development node app.js",
     "start-app": "NODE_ENV=production node app.js",
     "test": "npm run lint && npm run custom-tests",
+    "test:bundle": "npm run build && node scripts/check-bundle.mjs",
     "lint": "./node_modules/eslint/bin/eslint.js . --max-warnings=0 --report-unused-disable-directives && echo '✔  Your .js files look good.'",
     "custom-tests": "node --test test/*.test.mjs"
   },
