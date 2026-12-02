@@ -58,7 +58,7 @@ const Home = () => {
         <Row xs={1} md={3} className="g-3">
           {steps.map(({ number, title, body }) => (
             <Col key={number}>
-              <Card className="h-100 border-0 bg-light">
+              <Card className="h-100 border-0 bg-body-tertiary">
                 <Card.Body>
                   <div
                     className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mb-3"
@@ -80,7 +80,7 @@ const Home = () => {
 
     <Row className="mb-4">
       <Col md={6}>
-        <Card className="border-0 bg-light h-100">
+        <Card className="border-0 bg-body-tertiary h-100">
           <Card.Body>
             <Card.Title as="h6">{t('Node color legend')}</Card.Title>
             <div className="d-flex gap-2 mt-2">
@@ -97,7 +97,7 @@ const Home = () => {
         </Card>
       </Col>
       <Col md={6} className="mt-3 mt-md-0">
-        <Card className="border-0 bg-light h-100">
+        <Card className="border-0 bg-body-tertiary h-100">
           <Card.Body>
             <Card.Title as="h6">{t('Tips')}</Card.Title>
             <ul className="text-muted ps-3 mb-0" style={{ fontSize: '0.9rem' }}>
