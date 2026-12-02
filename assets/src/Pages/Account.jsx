@@ -15,6 +15,7 @@ export function Account() {
     event.preventDefault();
     if (busy) { return; }
     const data = Object.fromEntries(new FormData(event.currentTarget));
+    data.autoRenew = data.autoRenew === '1';
     setBusy(true); setError('');
     try {
       const res = await post(register ? 'register' : 'login', data);
@@ -44,6 +45,11 @@ export function Account() {
               <Field name="invite" type="password" label="Código de invitación" autoComplete="off" />
               <div className="form-check"><input className="form-check-input" id="accepted" required type="checkbox" name="accepted" value="1"/><label className="form-check-label" htmlFor="accepted">Acepto los <a href="/terms" target="_blank" rel="noreferrer">términos de uso</a>.</label></div>
             </>}
+            <div className="form-check">
+              <input className="form-check-input" id="autoRenew" type="checkbox" name="autoRenew" value="1" aria-describedby="autoRenewHint" />
+              <label className="form-check-label" htmlFor="autoRenew">Auto-renovar sesión</label>
+              <div id="autoRenewHint" className="form-text">Sin marcar: 8 horas fijas. Al marcar: 24 horas desde la última conexión con la app. Úsalo solo en dispositivos de confianza.</div>
+            </div>
             {error && <div className="alert alert-danger mb-0" role="alert">{error}</div>}
             <button className="btn btn-primary py-2 fw-semibold" disabled={busy}>{busy ? 'Un momento…' : register ? 'Crear cuenta' : 'Iniciar sesión'}</button>
           </form>

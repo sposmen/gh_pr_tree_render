@@ -45,7 +45,7 @@ Docker configuration lives in `Dockerfile`, `docker-compose.yml`, and `docker-en
 - `config/bootstrap.js` + `lib/initialize-sqlite.js` — Create missing SQLite tables transactionally on startup, including with production `migrate: 'safe'`. Existing tables/data are preserved; future schema changes need explicit migrations.
 - `config/env/production.js` — Production SQLite path supports `SQLITE_PATH`.
 
-Legacy shared token and cache are discarded at startup. `/config` stores an AES-GCM token per account with a key derived from a local master key; cache namespaces rotate with credentials. Registration requires a one-use invitation and terms acceptance. See README for local and TLS LAN setup. Never print or commit tokens, database files, or private repository payloads. Do not assume this application is safe to expose publicly without access-control hardening.
+Legacy shared token and cache are discarded at startup. `/config` stores an AES-GCM token per account with a key derived from a local master key; cache namespaces rotate with credentials. Registration requires a one-use invitation and terms acceptance. Sessions default to eight fixed hours in dev/prod; the login/registration auto-renew checkbox opts into a 24-hour sliding inactivity window renewed by authenticated API requests, including the initial page session check (`lib/session-lifetime.js`). Expiry is checked before renewal; restart still invalidates sessions. See README for local and TLS LAN setup. Never print or commit tokens, database files, or private repository payloads. Do not assume this application is safe to expose publicly without access-control hardening.
 
 ### Frontend
 

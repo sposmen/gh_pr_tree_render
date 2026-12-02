@@ -46,7 +46,8 @@ module.exports.http = {
     ],
 
     accountGuard(req, res, next) {
-      if (req.session?.login && !(req.session.until > Date.now())) { delete req.session.login; }
+      const sessionLifetime = require('../lib/session-lifetime');
+      sessionLifetime.expire(req.session);
       if (/^\/api\//i.test(req.path)) {
         if (req.session?.login) {
           const { account,digest } = require('../lib/accounts');
@@ -56,6 +57,7 @@ module.exports.http = {
         res.set('Cache-Control','no-store');
         if (!/^\/api\/v1\/(login|register)$/.test(req.path) && !req.session?.login) { return res.sendStatus(401); }
         if (!['GET','HEAD'].includes(req.method) && req.get('X-App-Request') !== '1') { return res.sendStatus(403); }
+        sessionLifetime.renew(req.session);
       }
       return next();
     },

@@ -206,7 +206,7 @@ module.exports = {
     *                                                                          *
     * Tell browsers (or other user agents) to ensure that session ID cookies   *
     * are always transmitted via HTTPS, and that they expire 24 hours after    *
-    * they are set.                                                            *
+    * they are set (overridden below to eight hours by default).               *
     *                                                                          *
     * Note that with `secure: true` set, session cookies will _not_ be         *
     * transmitted over unsecured (HTTP) connections. Also, for apps behind     *
@@ -223,7 +223,7 @@ module.exports = {
     ***************************************************************************/
     cookie: {
       // secure: true,
-      maxAge: 24 * 60 * 60 * 1000,  // 24 hours
+      maxAge: 8 * 60 * 60 * 1000,  // 8 hours; opt-in renewal uses 24 hours
     },
 
   },

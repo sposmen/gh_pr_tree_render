@@ -59,7 +59,7 @@ npm start
 3. Go to **[localhost:1337/tree](http://localhost:1337/tree)** and select an owner and repository.
 
 > [!WARNING]
-> First startup after upgrading removes the legacy shared token and shared cache. Revoke the old token, including any copies in backups. Each account sets its own token. Back up SQLite and the separate `~/.gh-pr-tree/master.key` (override with `APP_KEY_FILE`) securely. The service can decrypt tokens; PR cache contents are not encrypted. Sessions expire after eight hours and restart requires signing in again.
+> First startup after upgrading removes the legacy shared token and shared cache. Revoke the old token, including any copies in backups. Each account sets its own token. Back up SQLite and the separate `~/.gh-pr-tree/master.key` (override with `APP_KEY_FILE`) securely. The service can decrypt tokens; PR cache contents are not encrypted. Sessions expire after eight fixed hours in development and production. Opting into “Auto-renovar sesión” at login or registration instead uses a 24-hour inactivity timeout: every authenticated API request (including the initial page session check) renews both the server deadline and cookie for another 24 hours. Expired sessions cannot be renewed. Server restart still requires signing in again.
 
 **Trusted LAN (optional):** keep Vite local. Build and run the Sails server with `APP_LAN_HOST=192.168.1.10 APP_TLS_CERT=/path/to/cert.pem APP_TLS_KEY=/path/to/key.pem npm start` (replace the address and paths). Use a certificate trusted by clients with the LAN hostname/IP in its SAN. Open `https://<host>:1337`, restrict the firewall to the intended network, and do not forward this port on the router. Without TLS configuration the native server binds to loopback.
 
