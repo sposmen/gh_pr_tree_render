@@ -2,7 +2,7 @@ import { post } from '../account-api';
 import Container from "react-bootstrap/Container";
 import Navbar from "react-bootstrap/Navbar";
 import Nav from "react-bootstrap/Nav";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useTheme } from '../Theme';
 import { LanguageSelector, useLanguage } from '../Language';
 
@@ -21,6 +21,7 @@ const Navigation = ()=>{
           <Nav.Link as={Link} to="/">{t('Home')}</Nav.Link>
           <Nav.Link as={Link} to="/tree">{t('Tree')}</Nav.Link>
           <Nav.Link as={Link} to="/config">{t('Config')}</Nav.Link>
+          <Nav.Link as={NavLink} to="/help">{t('Help')}</Nav.Link>
           <Nav.Link href="/terms">{t('Terms')}</Nav.Link>
           <Nav.Link as="button" type="button" className="text-start"
             onClick={async () => { if ((await post('logout')).ok) { location.replace('/login'); } }}>

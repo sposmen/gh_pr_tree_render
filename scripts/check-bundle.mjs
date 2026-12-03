@@ -6,7 +6,8 @@ const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', output
 const tree = 'Pages/Tree/Tree.jsx';
 const account = 'Pages/Account.jsx';
 const shell = 'Pages/PrivateApp.jsx';
-const routes = ['Pages/Home.jsx', 'Pages/Config.jsx', 'Pages/Tree/OwnersList.jsx', 'Pages/Tree/OwnerRepos.jsx', tree];
+const help = 'Pages/Help.jsx';
+const routes = ['Pages/Home.jsx', 'Pages/Config.jsx', help, 'Pages/Tree/OwnersList.jsx', 'Pages/Tree/OwnerRepos.jsx', tree];
 
 function dependencies(key, seen = new Set()) {
   if (seen.has(key)) return seen;
@@ -21,6 +22,9 @@ for (const key of [account, shell, ...routes]) {
 }
 assert.ok(!dependencies('index.html').has(account), 'Account must load through Suspense');
 assert.ok(!dependencies(account).has(shell), 'Login must not load the private router');
+for (const key of ['index.html', account, shell, ...routes.filter(route => route !== help)]) {
+  assert.ok(!dependencies(key).has(help), `${key} must not eagerly load Help`);
+}
 for (const key of ['index.html', account, shell, ...routes.filter(route => route !== tree)]) {
   assert.ok(!dependencies(key).has(tree), `${key} must not eagerly load the graph`);
 }

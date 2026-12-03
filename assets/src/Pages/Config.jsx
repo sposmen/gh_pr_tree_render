@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useLoaderData } from 'react-router-dom';
+import { Link, useLoaderData } from 'react-router-dom';
 import { AccountCard, Field, passwordHint } from '../Components/AccountForm';
 import { post } from '../account-api';
 import { useLanguage } from '../Language';
@@ -33,7 +33,10 @@ function TokenSettings({ initial }) {
       <h2 className="h4 fw-bold mb-0">{t('Conexión con GitHub')}</h2>
       <span className={`badge rounded-pill ${configured ? 'text-bg-success' : 'text-bg-secondary'}`}>{t(configured ? 'Token guardado' : 'Sin token')}</span>
     </div>
-    <p className="text-body-secondary">{t(configured ? 'Puedes reemplazar el token o eliminarlo para desconectar tu cuenta.' : 'Añade un token de acceso personal para consultar tus repositorios.')}</p>
+    <p className="text-body-secondary">
+      {t(configured ? 'Puedes reemplazar el token o eliminarlo para desconectar tu cuenta.' : 'Añade un token de acceso personal para consultar tus repositorios.')}
+      {' '}<Link to="/help">{t('See the setup guide')}</Link>
+    </p>
     <form ref={form} className="d-grid gap-3" onSubmit={e => { e.preventDefault(); save(e.currentTarget.elements.token.value); }}>
       <Field name="token" label={configured ? 'Nuevo token' : 'Token de GitHub'} type="password" autoComplete="off" disabled={busy} hint="Se guarda cifrado y no vuelve a mostrarse." />
       <Notice notice={notice} />

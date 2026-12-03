@@ -28,6 +28,7 @@ module.exports.routes = {
   'GET /terms': serveApp,
   'GET /': serveApp,
   'GET /config': serveApp,
+  'GET /help': serveApp,
   'GET /tree': serveApp,
   'GET /tree/*': serveApp,
   'GET /api/v1/tree': { action: 'owners/list' },

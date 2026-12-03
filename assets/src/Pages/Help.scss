@@ -1,0 +1,134 @@
+.help-page {
+  --help-accent-bg: var(--bs-primary-bg-subtle);
+  --help-accent-text: var(--bs-primary-text-emphasis);
+}
+
+.help-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at top right, #235b75 0, transparent 70%),
+    linear-gradient(135deg, #10233e, #16435a);
+
+  .lead {
+    max-width: 37rem;
+    color: #e2edf6;
+  }
+}
+
+.help-kicker {
+  color: #a7eee1;
+  letter-spacing: 0.09em;
+}
+
+.help-hero-icon {
+  flex: 0 0 auto;
+  width: clamp(5rem, 12vw, 8rem);
+  height: auto;
+  color: #a7eee1;
+  margin-inline-end: 1rem;
+}
+
+.help-section {
+  scroll-margin-top: 1rem;
+}
+
+.help-card,
+.help-note {
+  padding: 1.25rem;
+  border-radius: 1rem;
+}
+
+.help-card {
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+}
+
+.help-note {
+  border: var(--bs-border-width) solid var(--bs-primary-border-subtle);
+  background: var(--help-accent-bg);
+}
+
+.help-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  color: var(--help-accent-text);
+  background: var(--help-accent-bg);
+  font-weight: 700;
+}
+
+.help-example {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--help-accent-text);
+
+  code {
+    border-radius: 0.5rem;
+    background: var(--help-accent-bg);
+    color: inherit;
+    padding: 0.375rem 0.625rem;
+  }
+
+  svg {
+    flex-shrink: 0;
+    transform: rotate(90deg);
+  }
+
+  @media (min-width: 576px) {
+    flex-direction: row;
+
+    svg {
+      transform: none;
+    }
+  }
+}
+
+.help-status {
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  color: #18212e;
+  font-size: 0.875rem;
+
+  &--mergeable { background: #aaf8bc; }
+  &--conflicting { background: #fddbdb; }
+  &--unknown { background: #f8f3d1; }
+}
+
+.help-flow {
+  display: grid;
+  gap: 2rem;
+}
+
+.help-flow-arrow {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  color: var(--help-accent-text);
+  transform: translateX(-50%);
+}
+
+@media (min-width: 992px) {
+  .help-flow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .help-flow-arrow {
+    top: 50%;
+    right: 100%;
+    bottom: auto;
+    left: auto;
+    width: 2rem;
+    transform: translateY(-50%);
+  }
+}

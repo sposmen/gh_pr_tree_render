@@ -19,6 +19,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, lazy: async () => ({ Component: (await import('./Home')).default }) },
       { path: 'config', lazy: () => import('./Config') },
+      { path: 'help', lazy: () => import('./Help') },
     ],
   },
   {
