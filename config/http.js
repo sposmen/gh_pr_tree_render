@@ -42,7 +42,6 @@ module.exports.http = {
       // 'poweredBy',
       'router',
       'www',
-      'favicon',
     ],
 
     accountGuard(req, res, next) {
