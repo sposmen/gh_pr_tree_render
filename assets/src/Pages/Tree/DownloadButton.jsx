@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../../Language';
-import { getSmoothStepPath, Position, useReactFlow } from '@xyflow/react';
+import { useReactFlow } from '@xyflow/react';
+import { dependencyPath } from './helpers/dependencyPath.mjs';
 import { Download } from 'react-bootstrap-icons';
 import { useParams } from 'react-router-dom';
 
@@ -75,13 +76,11 @@ function DownloadButton({ fileNameBase }) {
       const source = nodesById.get(edge.source);
       const target = nodesById.get(edge.target);
       if (!source || !target) return '';
-      const [d] = getSmoothStepPath({
+      const d = dependencyPath({
         sourceX: source.position.x + (source.measured?.width ?? 300) / 2,
         sourceY: source.position.y + (source.measured?.height ?? 60),
         targetX: target.position.x + (target.measured?.width ?? 300) / 2,
         targetY: target.position.y,
-        sourcePosition: Position.Bottom,
-        targetPosition: Position.Top,
       });
       return `<path d="${d}" stroke="#b1b1b7" stroke-width="1" fill="none"/>`;
     }).join('\n    ');

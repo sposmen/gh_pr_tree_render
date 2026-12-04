@@ -1,3 +1,4 @@
+const { annotateUpdateIcons } = require('../../../lib/branch-comparison');
 let Octokit;
 (async function () {
   const OctokitBase = await import('@octokit/core');
@@ -18,6 +19,10 @@ const QUERY = `query ($owner: String!, $repo: String!) {
         baseRefName
         url
         number
+        baseRef { target { oid } }
+        headRef { target { oid } }
+        isCrossRepository
+        viewerDidAuthor
         isDraft
         mergeable
         author {
@@ -48,6 +53,7 @@ const cacheTime = 1800000;
 
 const fetchAndStorePRNodes = async ({ octokit, owner, repo, repoRecord }) => {
   const nodes = await octokit.graphql(QUERY, { owner, repo });
+  await annotateUpdateIcons(octokit, owner, repo, nodes.repository);
   await Repo.updateOne({ id: repoRecord.id }).set({ nodes });
   return nodes;
 };

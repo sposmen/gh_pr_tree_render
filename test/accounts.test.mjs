@@ -62,7 +62,13 @@ test('registration, sessions, config and cached PRs are account scoped',async t=
   assert.equal((await call('config',b,{token:'fake-denied'})).status,204);
   assert.equal((await (await call('tree/org/repo',b)).json()).nodes,null);
   assert.equal((await (await call('tree/org/repo/refresh',b,{})).json()).nodes,null);
-  assert.equal(requests.length,2);assert.ok(requests.every(auth=>auth.endsWith('fake-denied')));
+  const updatePath='tree/org/repo/direct-updates';
+  const update={base:'main',head:'child',number:2,headSha:'a'.repeat(40),baseSha:'b'.repeat(40)};
+  assert.equal((await call(updatePath,'',update)).status,401);
+  assert.equal((await call(updatePath,b,update,false)).status,403);
+  assert.deepEqual(await (await call(`${updatePath}?base=main`,b)).json(),{error:'Access unavailable or limited'});
+  assert.deepEqual(await (await call(updatePath,b,update)).json(),{status:'Access unavailable or limited'});
+  assert.equal(requests.length,4);assert.ok(requests.every(auth=>auth.endsWith('fake-denied')));
   assert.equal((await call('repo',b)).status,404);
   assert.deepEqual((await (await call('tree/org/repo',a)).json()).nodes,[{title:'private'}]);
   assert.equal((await call('config',a,{token:''})).status,204);

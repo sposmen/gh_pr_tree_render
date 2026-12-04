@@ -1,7 +1,8 @@
-import { useId } from 'react';
+import { OpenPreview } from './DirectUpdates';
+import { useContext, useId } from 'react';
 import { useLanguage } from '../../Language';
 import { Handle, Position } from '@xyflow/react';
-import { BoxArrowInUpRight, Search } from "react-bootstrap-icons";
+import { BoxArrowInDown, BoxArrowInUpRight, Link45deg, Search } from "react-bootstrap-icons";
 import { Link, useParams } from "react-router-dom";
 
 const handleStyle = { left: 10 };
@@ -16,6 +17,10 @@ export function PRNode({ data: node }) {
   const { owner, repo } = useParams();
   const {headRefName: branch} = node;
   const tooltipId = useId();
+  const updateTipId = useId();
+  const focusTipId = useId();
+  const githubTipId = useId();
+  const open = useContext(OpenPreview);
   const reviewers = new Map();
   for (const review of node.reviews?.nodes || []) {
     if (review.state !== 'PENDING') {
@@ -63,15 +68,41 @@ export function PRNode({ data: node }) {
             )}
           </span>
         </span>
-        {node.title}&nbsp;
-        <Link to={`/tree/${owner}/${repo}/${branch}`} reloadDocument aria-label={t('Focus branch')}>
-          <Search/>
-        </Link>&nbsp;
-        <a href={node.url} target={'_blank'} rel="noreferrer" aria-label={t('Open pull request')}>
-          <BoxArrowInUpRight />
-        </a>
-        <br />
-        {[node.number && `#${node.number}`, node.author?.login && `<${node.author.login}>`].filter(Boolean).join(' ')}
+        <div className="pr-description">
+          {[node.title, node.number && `#${node.number}`, node.author?.login && `@${node.author.login}`].filter(Boolean).join(' · ')}
+        </div>
+        <div className="pr-node-actions nodrag nopan">
+          <span className="pr-action-tip">
+            <Link to={`/tree/${owner}/${repo}/${branch}`} reloadDocument aria-label={t('Focus branch')} aria-describedby={focusTipId}>
+              <Search aria-hidden="true" />
+            </Link>
+            <span className="pr-action-popover" role="tooltip" id={focusTipId}>
+              {t('Show {branch} with its ancestors and descendants.', { branch })}
+            </span>
+          </span>
+          <span className="pr-action-tip">
+            <a href={node.url} target="_blank" rel="noreferrer" aria-label={t('Open pull request')} aria-describedby={githubTipId}>
+              <BoxArrowInUpRight aria-hidden="true" />
+            </a>
+            <span className="pr-action-popover" role="tooltip" id={githubTipId}>
+              {t('Open this PR on GitHub in a new tab.')}
+            </span>
+          </span>
+          {node.viewerDidAuthor === true && Number.isInteger(node.behindBy) && node.behindBy > 0 && <span className="pr-action-tip">
+            <button type="button" aria-label={t('Update this PR from its base')}
+              aria-describedby={updateTipId} aria-haspopup="dialog"
+              onClick={() => open({ base: node.baseRefName, number: node.number })}>
+              <BoxArrowInDown size={16} aria-hidden="true" />
+            </button>
+            <span className="pr-action-popover" role="tooltip" id={updateTipId}>
+              {t('Preview merging {base} into this PR. Nothing changes until you confirm.', { base: node.baseRefName })}
+            </span>
+          </span>}
+          {node.updateChain && <button type="button" aria-haspopup="dialog" title={t('Review ancestor updates')}
+            aria-label={t('Review ancestor updates')} onClick={() => open({ base: node.baseRefName, number: node.number, chain: node.updateChain })}>
+            <Link45deg size={16} aria-hidden="true" />
+          </button>}
+        </div>
       </div>
       <Handle type="source" position={Position.Bottom} id="a" />
       <Handle

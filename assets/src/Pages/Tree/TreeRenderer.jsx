@@ -1,12 +1,14 @@
 import '@xyflow/react/dist/style.css';
 import { Background, Controls, Panel, ReactFlow } from '@xyflow/react';
+import { BaseNode, DirectUpdates, OpenPreview } from './DirectUpdates';
+import DependencyEdge from './DependencyEdge';
 import GraphViewport from './GraphViewport';
 import { useTheme } from '../../Theme';
 import { useLanguage } from '../../Language';
 import DownloadButton from "components/Pages/Tree/DownloadButton";
 import RefreshButton from "components/Pages/Tree/RefreshButton";
 import branchDelimiter from "components/Pages/Tree/helpers/branchDelimiter";
-import dagreSolver from "components/Pages/Tree/helpers/dagreSolver";
+import dagreSolver from './helpers/dagreSolver.mjs';
 import nodeReducer from "components/Pages/Tree/helpers/nodeReducer";
 import './styles/index.scss';
 import { PRNode } from "components/Pages/Tree/PRNode";
@@ -14,11 +16,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { filterGraph, filterSuggestions } from './helpers/prFilters';
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
+import { withUpdateChains } from './helpers/updateChain.mjs';
+
 const defaultViewport = { x: 0, y: 0, zoom: 1 };
+const edgeTypes = { dependency: DependencyEdge };
+const defaultEdgeOptions = { type: 'dependency', style: { strokeLinecap: 'round', strokeWidth: 1.25 } };
 
 export default function TreeRenderer({ rawNodes }) {
   const { t } = useLanguage();
   const { repo, '*': branch } = useParams();
+  const [preview, setPreview] = useState(null);
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
@@ -47,7 +54,7 @@ export default function TreeRenderer({ rawNodes }) {
   }
   const { theme } = useTheme();
   const graph = useMemo(() => {
-    const { nodes } = rawNodes.reduce(nodeReducer, { nodes: {}, edges: [] });
+    const { nodes } = withUpdateChains(rawNodes).reduce(nodeReducer, { nodes: {}, edges: [] });
     return branchDelimiter(nodes, branch);
   }, [rawNodes, branch]);
   const { nodes, edges, count } = useMemo(() => {
@@ -59,12 +66,15 @@ export default function TreeRenderer({ rawNodes }) {
   const nodeTypes = useMemo(
     () => (
       {
+        baseNode: BaseNode,
         prNode: PRNode
       }
     ), []);
 
   return (
     <div id="app">
+      {preview && <DirectUpdates {...preview} close={() => setPreview(null)} />}
+      <OpenPreview.Provider value={setPreview}>
       <ReactFlow
         forceColorMode={theme}
         ariaLabelConfig={{
@@ -82,7 +92,8 @@ export default function TreeRenderer({ rawNodes }) {
         edges={edges}
         defaultViewport={defaultViewport}
         minZoom={0.01}
-        defaultEdgeOptions={{ animated: true, type: 'smoothstep', }}
+        edgeTypes={edgeTypes}
+        defaultEdgeOptions={defaultEdgeOptions}
         attributionPosition="bottom-left"
         className="download-image"
         nodeTypes={nodeTypes}
@@ -117,6 +128,7 @@ export default function TreeRenderer({ rawNodes }) {
           <DownloadButton fileNameBase={`${repo}.${branch}`} />
         </Panel>
       </ReactFlow>
+      </OpenPreview.Provider>
     </div>
   );
 }

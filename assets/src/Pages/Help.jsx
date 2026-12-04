@@ -74,6 +74,7 @@ function GraphGuide() {
         <div className="help-card h-100">
           <h3 className="h5 fw-semibold">{t('Follow a chain of PRs')}</h3>
           <p className="text-body-secondary">{t('Each node represents a branch. An arrow connects a PR’s base branch to the branch it would merge from. Here, feature/ui targets feature/api, which in turn targets main.')}</p>
+          <p>{t('Update your PR from its base on the PR node. The base node also lists direct children under More options; only your own PRs can be updated. For a fine-grained token, allow Contents: read for comparisons and Pull requests: write to update branches. Write access is not needed for browsing.')}</p>
           <div className="help-example mb-3" aria-hidden="true">
             <code>main</code><ArrowRight /><code>feature/api</code><ArrowRight /><code>feature/ui</code>
           </div>

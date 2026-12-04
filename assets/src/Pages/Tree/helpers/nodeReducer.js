@@ -16,6 +16,7 @@ export default ({ nodes: oldNodes }, node) => {
     style,
     targetPosition: 'top',
     sourcePosition: 'bottom',
+    type: 'baseNode',
     data: { label: node.baseRefName },
     headRefName: node.baseRefName,
     children: [],

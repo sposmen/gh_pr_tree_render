@@ -23,12 +23,12 @@ export async function loader({ params }) {
     params: branch ? { branch } : {}
   });
 
-  return { ...data, branch }
+  return { ...data, branch, owner, repo }
 }
 
 function Tree() {
   const { t } = useLanguage();
-  const { nodes: rawNodes, error, branch } = useLoaderData();
+  const { nodes: rawNodes, error, branch, owner, repo } = useLoaderData();
 
   return (
     <>
@@ -36,7 +36,7 @@ function Tree() {
       {!rawNodes && t('Nothing to show')}
       {rawNodes && (
         <>
-          <TreeRenderer rawNodes={rawNodes}/>
+          <TreeRenderer key={JSON.stringify([owner, repo, branch])} rawNodes={rawNodes}/>
         </>
       )}
     </>
