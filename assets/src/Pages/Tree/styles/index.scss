@@ -204,8 +204,21 @@ body {
       button:disabled { opacity: 0.5; cursor: default; }
     }
 
+    .tree-download-error {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      width: min(240px, 85vw);
+      padding: 8px;
+      border: 1px solid var(--bs-danger-border-subtle);
+      border-radius: 4px;
+      background: var(--bs-danger-bg-subtle);
+      color: var(--bs-danger-text-emphasis);
+    }
+
     @media (max-width: 800px) {
       .react-flow__panel.tree-actions { top: auto; bottom: 8px; }
+      .tree-download-error { top: auto; bottom: calc(100% + 4px); }
     }
 
     .tree-actions {

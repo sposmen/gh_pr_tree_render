@@ -4,7 +4,7 @@
 
 **See how your pull requests connect.**
 
-Explore branch dependencies, find the PRs that matter, and share your repository's tree as an SVG.
+Explore branch dependencies, find the PRs that matter, and share your repository's tree as an SVG or PNG.
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Sails](https://img.shields.io/badge/Sails-1.5-14ACC2?logo=sails.js&logoColor=white)
@@ -31,7 +31,7 @@ Explore branch dependencies, find the PRs that matter, and share your repository
 - **Mergeability colors** — Green for mergeable PRs, red for conflicts, yellow for unknown status.
 - **Repository browsing** — Explore your GitHub user, organizations, and repositories.
 - **Cached data + manual refresh** — Reuse results for 30 minutes or fetch fresh data on demand.
-- **SVG export** — Download a diagram with links to PRs and branch views.
+- **Image export** — Download the filtered diagram as an SVG with links to PRs and branch views, or as a PNG for sharing.
 - **English / Español** — Browser-language detection with a language selector on navigation and account screens. Your selection is saved on this browser; unsupported browser languages fall back to English. PR/repository content and filter qualifiers remain unchanged.
 
 ## 🚀 Quick start
@@ -186,7 +186,7 @@ api/
   controllers/       GitHub queries, browsing, cache and refresh
   models/            Token configuration and repository cache
 assets/src/
-  Pages/Tree/        Graph UI, filters, navigation and SVG export
+  Pages/Tree/        Graph UI, filters, navigation and image export
     helpers/         Graph construction, layout and query matching
 config/              Sails routes, database and server configuration
 vite.config.mjs      Frontend build and development proxy
@@ -216,7 +216,7 @@ Ensure the parent directory exists and is writable. Back up the database if you 
 - Only the first **10 labels per PR** are fetched, which can affect label filtering.
 - Branch-based identities can collide for PRs from forks; graph traversal also needs cycle hardening.
 - Filter queries are not yet persisted in URLs.
-- SVG export does not yet preserve filter highlights/dimming and needs an empty-graph guard.
+- Image exports do not reproduce all live graph styles, such as review stripes.
 - Public deployment requires security hardening; broader automated coverage and CI are pending.
 
 ## 🤝 Contributing
@@ -230,7 +230,7 @@ npm run lint
 npm run build
 ```
 
-For UI changes, also check branch navigation, filtering, refresh, empty states, SVG export, and narrow-screen layouts.
+For UI changes, also check branch navigation, filtering, refresh, empty states, SVG/PNG export, and narrow-screen layouts.
 
 ---
 

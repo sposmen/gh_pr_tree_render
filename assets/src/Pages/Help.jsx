@@ -13,7 +13,7 @@ const protections = [
 ];
 
 const flow = [
-  { Icon: BrowserChrome, title: 'Browser', body: 'React builds the tree from PR metadata. Branch focus, filtering and SVG export run in the browser.' },
+  { Icon: BrowserChrome, title: 'Browser', body: 'React builds the tree from PR metadata. Branch focus, filtering and image export run in the browser.' },
   { Icon: Server, title: 'App server', body: 'Sails checks your session, reads the cache and uses your token when it needs to query GitHub.' },
   { Icon: Github, title: 'GitHub', body: 'The app uses GraphQL to read repository and PR metadata. It does not merge PRs, push commits or change GitHub settings.' },
 ];
@@ -94,7 +94,7 @@ function GraphGuide() {
             <li className="help-status help-status--unknown">{t('Unknown')}</li>
           </ul>
           <p className="mb-2">{t('The left stripe shows draft or review status. Hover over it or focus it with the keyboard to see review details.')}</p>
-          <p className="text-body-secondary mb-0">{t('Use the download button to export the tree as an SVG.')}</p>
+          <p className="text-body-secondary mb-0">{t('Use the download menu to export the tree as an SVG with links or a PNG image.')}</p>
         </div>
       </div>
     </div>
@@ -174,7 +174,7 @@ function SecurityGuide() {
         <h3 className="h6 fw-bold">{t('What you can do')}</h3>
         <ul className="ps-3 mb-0">
           <li>{t('If you no longer need access, remove the token in Settings and revoke it on GitHub. Removing it here does not revoke it on GitHub.')}</li>
-          <li>{t('Sign out on shared devices. Treat exports of private trees as sensitive: SVGs can contain PR titles and links.')}</li>
+          <li>{t('Sign out on shared devices. Image exports of private trees can contain PR titles, and SVGs can also contain links.')}</li>
           <li>{t('Use the app locally or over HTTPS on a trusted network. This installation is not intended for direct public exposure.')}</li>
         </ul>
       </div>

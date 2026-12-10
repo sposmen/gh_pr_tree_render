@@ -4,7 +4,7 @@ Repository context and guidance for AI agents working with this codebase.
 
 ## What This Project Does
 
-A web app that visualizes GitHub pull request dependencies as an interactive graph. Nodes represent branches/PRs and edges represent base-branch relationships. Users can browse owners and repositories, inspect branch dependencies, filter loaded PRs, refresh GitHub data, and export SVG diagrams.
+A web app that visualizes GitHub pull request dependencies as an interactive graph. Nodes represent branches/PRs and edges represent base-branch relationships. Users can browse owners and repositories, inspect branch dependencies, filter loaded PRs, refresh GitHub data, and export SVG or PNG diagrams.
 
 ## Commands
 
@@ -66,7 +66,7 @@ Legacy shared token and cache are discarded at startup. `/config` stores an AES-
 - `assets/src/Pages/Tree/PRNode.jsx` — Title, PR number to the left of the author, PR link, and branch-focused navigation. Live nodes have a left status stripe with a tooltip/accessibility label: draft gray (takes priority), review required yellow, approved green, changes requested red, and orange for unknown review status. Hovering/focusing the stripe shows each reviewer's latest submitted review from the last 100 reviews (with a truncation notice); cached payloads without reviews prompt a refresh. Conflict backgrounds remain independent. These stripes are not currently included in SVG exports.
 - `assets/src/Pages/Tree/RefreshButton.jsx` — Explicit data refresh.
 - `assets/src/Pages/Tree/DependencyEdge.jsx` — Solid connectors with short rounded turns. The shared `helpers/dependencyPath.mjs` adapts the routing offset to the actual gap between handles so the split stays above the children in tight rows.
-- `assets/src/Pages/Tree/DownloadButton.jsx` — Custom SVG generation from React Flow nodes and edges in graph coordinates, independent of viewport clipping; exports the full filtered graph using the same connector routing. Not an html-to-image export.
+- `assets/src/Pages/Tree/DownloadButton.jsx` — SVG/PNG download menu. Generates SVG in graph coordinates from React Flow nodes and edges, independent of viewport clipping, and rasterizes that same diagram in the browser for PNG (downscaled if a side exceeds 4096 px). SVG retains links; PNG does not. Empty graphs cannot be exported.
 
 ### Graph and filtering pipeline
 
@@ -75,7 +75,7 @@ Helpers live in `assets/src/Pages/Tree/helpers/`:
 1. `nodeReducer.js` builds branch-keyed nodes and dependency edges. PR backgrounds reflect mergeability.
 2. `branchDelimiter.js` selects a branch's ancestors and descendants, when requested.
 3. `prFilters.js` filters nodes and edges, retaining ancestors as dimmed context and highlighting matching PRs.
-4. `dagreSolver.mjs` computes a top-to-bottom layout for the visible graph using a fresh Dagre instance each time. It then minimizes squared horizontal edge offsets while retaining row order and at least 24 px between nodes in a row. Vertical spacing remains at Dagre's 50 px between levels (using nominal 300 × 60 px node sizes). `GraphViewport.jsx` updates after filtering (debounced), centering the full diagram at zoom 1. The visible canvas fills the window below the header. Finite navigation bounds use the maximum of viewport size and diagram size plus margins on each axis. Nodes cannot be dragged outside those bounds. SVG export uses graph coordinates at native scale, independent of live pan/zoom.
+4. `dagreSolver.mjs` computes a top-to-bottom layout for the visible graph using a fresh Dagre instance each time. It then minimizes squared horizontal edge offsets while retaining row order and at least 24 px between nodes in a row. Vertical spacing remains at Dagre's 50 px between levels (using nominal 300 × 60 px node sizes). `GraphViewport.jsx` updates after filtering (debounced), centering the full diagram at zoom 1. The visible canvas fills the window below the header. Finite navigation bounds use the maximum of viewport size and diagram size plus margins on each axis. Nodes cannot be dragged outside those bounds. Image export uses graph coordinates, independent of live pan/zoom.
 
 The live query supports title text plus `number:`, `author:`, `assignee:`, `label:`, `base:`, `head:`, `draft:`, `review:`, `review-requested:`, `approvals:`, and `conflicts:`. Terms combine with AND; uppercase `OR` separates alternative AND groups (AND takes precedence). Quoted `"OR"` remains literal text; empty OR groups are ignored while typing and never match by themselves. Parentheses are not supported. Quoted values support spaces (e.g. `label:"needs review"`). Review values are `approved`, `changes_requested`, and `review_required`. Boolean values are `true`/`false`. Use `123` or `number:123` to match an exact PR number, without a `#` prefix; quote `"123"` to search for it in titles instead. `assignee:` matches any assigned GitHub login independently of the PR author. `review-requested:` matches pending individual requests from the first 100 review requests per PR, not team requests or submitted reviews. Both qualifiers support `@me`, which resolves to the account authenticated by the configured GitHub token (GraphQL `viewer.login`). Cache entries predating review request metadata are refetched. `approvals:2` matches an exact count of distinct identifiable reviewers with an approved latest decision; `approvals:>=2` is a minimum, and `approvals:<=1` is a maximum. Comments and pending reviews do not supersede decisions. When the latest 100 reviews are truncated, only proven minimums match. Suggestions use a native datalist and loaded repository values. The Quick filters select commits `q` immediately, just like Clear. Its mode is Replace by default; OR adds a separate alternative and AND adds the chosen term to each existing alternative. All loaded PRs always clears the query.
 
@@ -92,7 +92,7 @@ These are observed gaps and proposed follow-ups, not implemented capabilities or
 - [ ] Extend existing graph/filter tests with branch delimiting, cache expiry, refresh, and GitHub error coverage.
 - [ ] Address graph identity collisions: branch-only keys can conflate PRs from forks; replacing dots with underscores can also collide. Define stable identities and dependency resolution.
 - [ ] Guard graph traversal against cycles. Filtering has a visited set, but branch delimiter recursion and ancestor traversal do not.
-- [ ] Handle SVG export with zero visible nodes (bounds currently remain infinite), and preserve filter dimming/highlights in exported SVGs.
+- [ ] Match live filter highlights in exported images.
 
 ### Medium priority — filtering and usability
 
@@ -101,7 +101,7 @@ These are observed gaps and proposed follow-ups, not implemented capabilities or
 - [x] Persist queries in URL search parameter `q` for shareable views and Back/Forward navigation. Typing pushes history after 400 ms idle; Clear commits immediately. Navigation restores the URL query and cancels pending edits; repository/branch links without `q` reset filters. Query-only changes skip loader revalidation; explicit refresh still revalidates.
 - [ ] Consider team review requests if needed. Closed/merged states require backend query changes.
 - [ ] Distinguish unknown mergeability from genuinely conflict-free PRs (`conflicts:false` currently includes UNKNOWN).
-- [ ] Review viewport behavior for sparse matches, long titles, small screens, and filter/action panel overlap. Verify filtering together with refresh and SVG download in a browser.
+- [ ] Review viewport behavior for sparse matches, long titles, small screens, and filter/action panel overlap. Verify filtering together with refresh and SVG/PNG download in a browser.
 
 ### Maintenance and deployment
 

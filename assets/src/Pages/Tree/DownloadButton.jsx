@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import Dropdown from 'react-bootstrap/Dropdown';
 import { useLanguage } from '../../Language';
 import { useReactFlow } from '@xyflow/react';
 import { dependencyPath } from './helpers/dependencyPath.mjs';
@@ -42,12 +43,50 @@ const wrapText = (text, maxCharsPerLine = 38, maxLines = 2) => {
   return lines;
 };
 
-function DownloadButton({ fileNameBase }) {
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.download = fileName;
+    link.href = url;
+    link.click();
+  } finally {
+    // Give the browser time to start reading the download.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
+async function renderPng(svg, width, height) {
+  // Keep large exports within conservative browser canvas limits.
+  const scale = Math.min(1, 4096 / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.floor(width * scale));
+  canvas.height = Math.max(1, Math.floor(height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+
+  const url = URL.createObjectURL(svg);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png');
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function DownloadButton({ fileNameBase, disabled }) {
   const { t } = useLanguage();
   const { getNodes, getEdges } = useReactFlow();
   const { owner, repo } = useParams();
+  const [downloading, setDownloading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  const onClick = () => {
+  const buildImage = () => {
     const allNodes = getNodes().filter(node => !node.hidden);
     if (!allNodes.length) return;
     const origin = window.location.origin;
@@ -162,19 +201,41 @@ function DownloadButton({ fileNameBase }) {
   </g>
 </svg>`;
 
-    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.setAttribute('download', `${fileNameBase}.svg`);
-    a.setAttribute('href', url);
-    a.click();
-    URL.revokeObjectURL(url);
+    return {
+      svg: new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' }),
+      width: imageWidth,
+      height: imageHeight,
+    };
+  };
+
+  const onSelect = async (format) => {
+    if (downloading) return;
+    setFailed(false);
+    setDownloading(true);
+    try {
+      const image = buildImage();
+      if (!image) return;
+      const { svg, width, height } = image;
+      const blob = format === 'png' ? await renderPng(svg, width, height) : svg;
+      downloadBlob(blob, `${fileNameBase}.${format}`);
+    } catch {
+      setFailed(true);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (
-    <button className="tree-action-btn" onClick={onClick}>
-      {t('Download Image')} <Download />
-    </button>
+    <Dropdown align="end" onSelect={onSelect} className="tree-download">
+      <Dropdown.Toggle id="tree-download-format" variant="" className="tree-action-btn" disabled={disabled}>
+        {t('Download Image')} <Download aria-hidden="true" />
+      </Dropdown.Toggle>
+      <Dropdown.Menu role="menu">
+        <Dropdown.Item as="button" type="button" role="menuitem" eventKey="svg" disabled={downloading}>SVG</Dropdown.Item>
+        <Dropdown.Item as="button" type="button" role="menuitem" eventKey="png" disabled={downloading}>PNG</Dropdown.Item>
+      </Dropdown.Menu>
+      {failed && !disabled && <div className="tree-download-error" role="alert">{t('Could not download the image. Please try again.')}</div>}
+    </Dropdown>
   );
 }
 

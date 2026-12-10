@@ -145,7 +145,7 @@ export default function TreeRenderer({ rawNodes, viewerLogin }) {
         <Background gap={15} />
         <Panel position="top-right" className="tree-actions">
           <RefreshButton />
-          <DownloadButton fileNameBase={`${repo}.${branch}`} />
+          <DownloadButton fileNameBase={branch ? `${repo}.${branch}` : repo} disabled={!nodes.some(node => !node.hidden)} />
         </Panel>
       </ReactFlow>
       </OpenPreview.Provider>
