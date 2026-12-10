@@ -13,7 +13,7 @@ import nodeReducer from "components/Pages/Tree/helpers/nodeReducer";
 import './styles/index.scss';
 import { PRNode } from "components/Pages/Tree/PRNode";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { filterGraph, filterSuggestions } from './helpers/prFilters';
+import { applyQuickFilter, filterGraph, filterSuggestions, getQuickFilters } from './helpers/prFilters';
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { withUpdateChains } from './helpers/updateChain.mjs';
@@ -22,13 +22,14 @@ const defaultViewport = { x: 0, y: 0, zoom: 1 };
 const edgeTypes = { dependency: DependencyEdge };
 const defaultEdgeOptions = { type: 'dependency', style: { strokeLinecap: 'round', strokeWidth: 1.25 } };
 
-export default function TreeRenderer({ rawNodes }) {
+export default function TreeRenderer({ rawNodes, viewerLogin }) {
   const { t } = useLanguage();
   const { repo, '*': branch } = useParams();
   const [preview, setPreview] = useState(null);
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
+  const [quickFilterMode, setQuickFilterMode] = useState('replace');
   const pendingQuery = useRef(null);
 
   // Navigation (including Back/Forward) wins over any pending edit.
@@ -58,10 +59,13 @@ export default function TreeRenderer({ rawNodes }) {
     return branchDelimiter(nodes, branch);
   }, [rawNodes, branch]);
   const { nodes, edges, count } = useMemo(() => {
-    const filtered = filterGraph(graph.nodes, graph.edges, query);
+    const filtered = filterGraph(graph.nodes, graph.edges, query, viewerLogin);
     return { ...filtered, nodes: dagreSolver(filtered.nodes, filtered.edges) };
-  }, [graph, query]);
-  const suggestions = useMemo(() => filterSuggestions(rawNodes, query), [rawNodes, query]);
+  }, [graph, query, viewerLogin]);
+  const suggestions = useMemo(() => filterSuggestions(rawNodes, query, viewerLogin), [rawNodes, query, viewerLogin]);
+  const quickFilters = getQuickFilters(viewerLogin);
+  const selectedPreset = quickFilterMode === 'replace' && query && quickFilters.some(([, value]) => value === query)
+    ? query : 'custom';
 
   const nodeTypes = useMemo(
     () => (
@@ -100,7 +104,22 @@ export default function TreeRenderer({ rawNodes }) {
         nodesDraggable={false}
       >
         <Panel position="top-left" className="pr-filter nodrag nopan nowheel">
-          <label htmlFor="pr-filter-input">{t('Filter pull requests')}</label>
+          <div className="pr-filter-header">
+            <label htmlFor="pr-filter-input">{t('Filter pull requests')}</label>
+            <div className="pr-filter-presets">
+              <select aria-label={t('Quick filters')} aria-describedby="pr-quick-filter-help"
+                value={selectedPreset} onChange={event => updateQuery(applyQuickFilter(query, event.target.value, quickFilterMode), true)}>
+                <option value="custom" disabled>{t('Quick filters')}</option>
+                {quickFilters.map(([label, value]) => <option key={label} value={value}>{t(label)}</option>)}
+              </select>
+              <select className="pr-filter-mode" aria-label={t('How to apply quick filters')} value={quickFilterMode}
+                onChange={event => setQuickFilterMode(event.target.value)}>
+                <option value="replace">{t('Replace')}</option>
+                <option value="or">OR</option>
+                <option value="and">AND</option>
+              </select>
+            </div>
+          </div>
           <div className="pr-filter-input">
             <input id="pr-filter-input" type="search" list="pr-filter-suggestions"
               value={query} onChange={event => updateQuery(event.target.value)}
@@ -112,7 +131,8 @@ export default function TreeRenderer({ rawNodes }) {
             {suggestions.map(value => <option key={value} value={value} />)}
           </datalist>
           <small id="pr-filter-help">
-            {t('Spaces = AND. Use OR for alternatives: author:ana OR label:bug.')}
+            <span id="pr-quick-filter-help">{t('Quick filters can replace the search or combine with it using OR or AND.')}</span>
+            <br />{t('Spaces = AND. Use OR for alternatives: author:ana OR label:bug.')}
             <br />{t('Quote values with spaces: label:"needs review".')}
             <br />{t('Only loaded open PRs (up to 100). Ancestors remain dimmed.')}
           </small>

@@ -83,16 +83,22 @@ Account screens and the private app shell load with `React.lazy` and a translate
 
 ## 🔎 Filter your tree
 
-Type in the filter field to update the graph immediately. Suggestions include supported qualifiers and authors, labels, and base branches from the loaded PRs.
+Pick a **Quick filter** for PRs assigned to you, your review requests, PRs you opened, conflicts, drafts, or fewer than two approvals. A preset replaces the current query by default. Choose **OR** to add an alternative or **AND** to require the preset in every existing alternative. You can edit the resulting query or share its URL. **All loaded PRs** always clears it.
+
+Type in the filter field to update the graph immediately. Suggestions include supported qualifiers and authors, assignees, labels, requested reviewers, and branch names from the loaded PRs.
 
 | Filter | Example | Matches |
 | --- | --- | --- |
 | Title | `login` | PRs whose titles contain the text |
 | Author | `author:octocat` | PRs opened by a user |
+| Assignee | `assignee:octocat` or `assignee:@me` | PRs assigned to a user, regardless of who opened them. `@me` uses the GitHub account connected in Settings. |
 | Label | `label:bug` | PRs with a label |
 | Base branch | `base:main` | PRs targeting that branch directly |
+| Head branch | `head:feature/login` | PRs from that branch name (without a fork owner prefix) |
+| Requested reviewer | `review-requested:octocat` or `review-requested:@me` | PRs with a pending review request for that individual user, not a team. `@me` uses the connected GitHub account. |
 | Draft status | `draft:false` | PRs that are not drafts |
 | Review decision | `review:approved` | PRs with an approved review decision |
+| Approval count | `approvals:2`, `approvals:>=2`, `approvals:<=1` | Exactly two, at least two, or at most one distinct reviewer whose latest decision is an approval |
 | Conflicts | `conflicts:true` | PRs reported as conflicting |
 
 **Combine terms with spaces (AND)** — all terms must match within a group. Use uppercase **OR** for alternatives; AND takes precedence:
@@ -108,7 +114,7 @@ author:ana draft:false OR label:urgent
 
 The last example matches non-draft PRs by Ana **or** any urgent PR. Quoted `"OR"` is literal title text. Empty OR groups are ignored while typing (a trailing `OR` keeps the preceding group active); parentheses are not supported.
 
-Review values: `approved`, `changes_requested`, `review_required`.
+Review values: `approved`, `changes_requested`, `review_required`. Approval counts ignore comments and pending reviews. A later request for changes or dismissal supersedes an approval. If the review history is truncated at 100, only a minimum proven by the loaded reviews can match. Counts are not a check of GitHub’s branch protection rules.
 
 The counter shows matching PRs, not the additional ancestor nodes retained for context. Use **Clear** to return to the full branch/repository view.
 

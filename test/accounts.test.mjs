@@ -47,18 +47,32 @@ test('registration, sessions, config and cached PRs are account scoped',async t=
   assert.deepEqual(await (await call('config',a)).json(),{configured:true});
   assert.deepEqual(await (await call('config',b)).json(),{configured:false});
   const namespace=security.account('alice').namespace;
-  await app.models.repo.create({owner:namespace,repo:JSON.stringify(['org','repo']),nodes:{repository:{pullRequests:{nodes:[{title:'private'}]}}}});
-  assert.deepEqual((await (await call('tree/org/repo',a)).json()).nodes,[{title:'private'}]);
+  const cachedPR={title:'private',headRefName:'feature/login',author:{login:'other'},assignees:{nodes:[{login:'github-alice'}]}};
+  const viewer={login:'github-alice'};
+  await app.models.repo.create({owner:namespace,repo:JSON.stringify(['org','repo']),nodes:{viewer,repository:{pullRequests:{nodes:[cachedPR]}}}});
   const originalFetch=globalThis.fetch;
   const requests=[];
+  const treeQueries=[];
+  const githubPR={...cachedPR,reviewRequests:{nodes:[{requestedReviewer:{login:'github-alice'}}]}};
   globalThis.fetch=(url,init)=>{
     if (String(url).startsWith('https://api.github.com/')) {
-      requests.push(new Headers(init.headers).get('authorization'));
+      const auth=new Headers(init.headers).get('authorization');
+      if (auth?.endsWith('fake-token') && String(url)==='https://api.github.com/graphql') {
+        treeQueries.push(JSON.parse(init.body).query);
+        return Promise.resolve(Response.json({data:{viewer,repository:{pullRequests:{nodes:[githubPR]}}}}));
+      }
+      requests.push(auth);
       return Promise.resolve(Response.json({message:'Forbidden'},{status:403}));
     }
     return originalFetch(url,init);
   };
   t.after(()=>{globalThis.fetch=originalFetch;});
+  const expectedTree={nodes:[githubPR],viewerLogin:'github-alice',error:null};
+  assert.deepEqual(await (await call('tree/org/repo',a)).json(),expectedTree);
+  assert.equal(treeQueries.length,1); // Replace the legacy cache entry.
+  assert.match(treeQueries[0],/viewer\s*\{\s*login/);
+  assert.match(treeQueries[0],/assignees\([^)]*\)\s*\{\s*nodes\s*\{\s*login/);
+  assert.match(treeQueries[0],/reviewRequests\([^)]*\)\s*\{\s*nodes\s*\{\s*requestedReviewer\s*\{\s*\.\.\. on User\s*\{\s*login/);
   assert.equal((await call('config',b,{token:'fake-denied'})).status,204);
   assert.equal((await (await call('tree/org/repo',b)).json()).nodes,null);
   assert.equal((await (await call('tree/org/repo/refresh',b,{})).json()).nodes,null);
@@ -70,7 +84,10 @@ test('registration, sessions, config and cached PRs are account scoped',async t=
   assert.deepEqual(await (await call(updatePath,b,update)).json(),{status:'Access unavailable or limited'});
   assert.equal(requests.length,4);assert.ok(requests.every(auth=>auth.endsWith('fake-denied')));
   assert.equal((await call('repo',b)).status,404);
-  assert.deepEqual((await (await call('tree/org/repo',a)).json()).nodes,[{title:'private'}]);
+  assert.deepEqual(await (await call('tree/org/repo',a)).json(),expectedTree);
+  assert.equal(treeQueries.length,1); // Reuse the updated cache.
+  assert.deepEqual(await (await call('tree/org/repo/refresh',a,{})).json(),expectedTree);
+  assert.equal(treeQueries.length,2);
   assert.equal((await call('config',a,{token:''})).status,204);
   assert.equal(await app.models.repo.count({owner:namespace}),0);
   assert.equal((await call('logout',a,{})).status,204);

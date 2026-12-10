@@ -101,6 +101,60 @@ function GraphGuide() {
   );
 }
 
+const filterExamples = [
+  ['login', 'PRs with “login” in the title.'],
+  ['number:123', 'Find PR number 123 exactly.'],
+  ['author:ana', 'PRs opened by Ana.'],
+  ['assignee:@me', 'PRs assigned to you, even if someone else opened them.'],
+  ['review-requested:@me', 'PRs with a pending review request for you.'],
+  ['label:"needs review"', 'PRs with the label “needs review”. Use quotes for labels with spaces.'],
+  ['head:feature/login base:main', 'PRs from feature/login that target main. Both conditions must match.'],
+  ['review:approved draft:false', 'PRs approved by GitHub’s review decision that are not drafts.'],
+  ['assignee:@me OR conflicts:true', 'PRs assigned to you or with merge conflicts. Either condition can match.'],
+];
+
+function FilterExamples({ examples }) {
+  const { t } = useLanguage();
+  return (
+    <ul className="ps-3 mb-3">
+      {examples.map(([query, description]) => (
+        <li className="mb-1" key={query}><code>{query}</code> — {t(description)}</li>
+      ))}
+    </ul>
+  );
+}
+
+function FilterGuide() {
+  const { t } = useLanguage();
+  return (
+    <div className="help-card">
+      <p className="mb-2">{t('Type a query in the tree’s filter box. Spaces combine conditions with AND; uppercase OR adds alternatives.')}</p>
+      <FilterExamples examples={filterExamples} />
+      <p className="mb-2">{t('In Quick filters, use Replace to start a new search, OR to add an alternative, or AND to narrow the current search.')}</p>
+      <p className="mb-0 text-body-secondary">{t('Filters only search loaded open PRs (up to 100), not the whole repository.')}</p>
+    </div>
+  );
+}
+
+const approvalExamples = [
+  ['approvals:>=2', 'At least two approvals. Use this if your team requires two.'],
+  ['approvals:<=1', 'Zero or one approval. Find PRs that still need to reach two.'],
+  ['approvals:2', 'Exactly two approvals.'],
+  ['approvals:<=2', 'At most two approvals, including PRs with exactly two.'],
+  ['base:main approvals:>=2', 'At least two approvals and targeting main.'],
+];
+
+function ApprovalGuide() {
+  const { t } = useLanguage();
+  return (
+    <div className="help-card">
+      <p className="mb-2">{t('Paste one of these queries into the tree filter, or choose “Fewer than 2 approvals” from Quick filters to find PRs with zero or one approval.')}</p>
+      <FilterExamples examples={approvalExamples} />
+      <p className="mb-0 text-body-secondary">{t('The count uses each reviewer’s latest decision. Exact and maximum counts require the full review history to be loaded. This filter does not check GitHub branch protection rules.')}</p>
+    </div>
+  );
+}
+
 function SecurityGuide() {
   const { t } = useLanguage();
   return (
@@ -159,6 +213,8 @@ function RuntimeGuide() {
 const sections = [
   { id: 'setup', title: 'Getting started', Guide: GettingStarted },
   { id: 'graph', title: 'Read the tree', Guide: GraphGuide },
+  { id: 'filters', title: 'Filter the tree', Guide: FilterGuide },
+  { id: 'approvals', title: 'Filter by approvals', Guide: ApprovalGuide },
   { id: 'security', title: 'Security and privacy', Guide: SecurityGuide },
   { id: 'architecture', title: 'How it works', Guide: RuntimeGuide },
 ];

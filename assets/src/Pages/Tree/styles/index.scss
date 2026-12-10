@@ -177,11 +177,23 @@ body {
       width: min(440px, calc(100vw - 40px));
       font-size: 13px;
 
-      label { display: block; font-weight: 700; margin-bottom: 6px; }
+      .pr-filter-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+      .pr-filter-presets { display: flex; align-items: center; gap: 4px; min-width: 0; }
+      .pr-filter-presets select { min-width: 0; }
+      .pr-filter-presets .pr-filter-mode { flex-shrink: 0; font-size: 0.9em; }
+      label { font-weight: 700; }
       small { display: block; margin: 6px 0; color: var(--bs-secondary-color); }
       .pr-filter-input { display: flex; gap: 6px; }
       input { flex: 1; min-width: 0; padding: 7px; }
-      input, button {
+      select { max-width: 100%; padding: 5px; cursor: pointer; }
+      input, select, button {
         color: var(--bs-body-color);
         background: var(--bs-tertiary-bg);
         border: 1px solid var(--bs-border-color);

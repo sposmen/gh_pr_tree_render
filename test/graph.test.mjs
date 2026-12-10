@@ -7,7 +7,7 @@ import { dependencyPath } from '../assets/src/Pages/Tree/helpers/dependencyPath.
 
 // Frontend helpers are ESM in a CommonJS Sails project.
 const source = await readFile(new URL('../assets/src/Pages/Tree/helpers/prFilters.js', import.meta.url), 'utf8');
-const { matchesPR, filterGraph, filterSuggestions } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { matchesPR, filterGraph, filterSuggestions, getQuickFilters, applyQuickFilter } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 test('combined PR filters and quoted labels', () => {
   const pr = { title: 'Fix login', author: { login: 'ana' }, isDraft: false, labels: { nodes: [{ name: 'needs review' }] } };
@@ -29,10 +29,99 @@ test('PR number filters match exactly and combine with other terms', () => {
   assert.ok(filterSuggestions([pr], 'author:ana number:1').includes('author:ana number:123'));
 });
 
+test('assignee filters match any assigned user independently of the author', () => {
+  const pr = { author: { login: 'ana' }, assignees: { nodes: [{ login: 'bob' }, { login: 'Carla' }] } };
+  assert.equal(matchesPR(pr, 'assignee:CARLA author:ana'), true);
+  assert.equal(matchesPR(pr, 'assignee:bob'), true);
+  assert.equal(matchesPR(pr, 'assignee:ana OR assignee:car'), false);
+  assert.equal(matchesPR(pr, 'assignee:@me', 'carla'), true);
+  assert.equal(matchesPR(pr, 'assignee:@me', 'ana'), false);
+  assert.equal(matchesPR(pr, 'assignee:@me'), false);
+  assert.equal(matchesPR(pr, 'assignee:'), false);
+  assert.equal(matchesPR({}, 'assignee:bob'), false);
+  assert.equal(matchesPR({ assignees: { nodes: [] } }, 'assignee:@me', 'bob'), false);
+  assert.ok(filterSuggestions([pr], 'ass').includes('assignee:'));
+  assert.deepEqual(filterSuggestions([pr], 'author:ana assignee:c'), ['author:ana assignee:Carla']);
+  assert.ok(filterSuggestions([pr], 'assignee:', 'bob').includes('assignee:@me'));
+});
+
+test('head matches the full source branch name, not the target', () => {
+  const pr = { headRefName: 'feature/login', baseRefName: 'main' };
+  assert.equal(matchesPR(pr, 'head:feature/login base:main'), true);
+  assert.equal(matchesPR(pr, 'head:main OR head:login'), false);
+  assert.equal(matchesPR(pr, 'head:octocat:feature/login'), false);
+  assert.equal(matchesPR({}, 'head:'), false);
+  assert.deepEqual(filterSuggestions([pr], 'base:main head:f'), ['base:main head:feature/login']);
+});
+
+test('review-requested matches pending individual requests, not submitted reviews', () => {
+  const pr = {
+    reviewRequests: { nodes: [null, { requestedReviewer: null }, { requestedReviewer: {} }, { requestedReviewer: { login: 'Alice' } }] },
+    reviews: { nodes: [{ author: { login: 'bob' }, state: 'APPROVED' }] },
+    assignees: { nodes: [{ login: 'carla' }] }
+  };
+  assert.equal(matchesPR(pr, 'review-requested:alice assignee:carla'), true);
+  assert.equal(matchesPR(pr, 'review-requested:@me', 'alice'), true);
+  assert.equal(matchesPR(pr, 'review-requested:bob OR review-requested:carla'), false);
+  assert.equal(matchesPR(pr, 'review-requested:@me'), false);
+  assert.equal(matchesPR(pr, 'review-requested:'), false);
+  assert.equal(matchesPR({}, 'review-requested:alice'), false);
+  assert.deepEqual(filterSuggestions([pr], 'review-requested:'), ['review-requested:', 'review-requested:Alice']);
+  assert.ok(filterSuggestions([], 'review-requested:@', 'alice').includes('review-requested:@me'));
+});
+
+test('approval filters count each reviewer’s latest decision, not each submission', () => {
+  const review = (login, state) => ({ author: { login }, state });
+  const pr = { reviews: { pageInfo: { hasPreviousPage: false }, nodes: [
+    review('alice', 'APPROVED'), review('ALICE', 'APPROVED'), review('alice', 'COMMENTED'),
+    review('bob', 'APPROVED'), review('bob', 'PENDING'),
+    review('carla', 'APPROVED'), review('carla', 'CHANGES_REQUESTED'),
+    review('dan', 'APPROVED'), review('dan', 'DISMISSED'), { author: null, state: 'APPROVED' }
+  ] } };
+  assert.equal(matchesPR(pr, 'approvals:2'), true);
+  assert.equal(matchesPR(pr, 'approvals:>=2'), true);
+  assert.equal(matchesPR(pr, 'approvals:>=3'), false);
+  assert.equal(matchesPR(pr, 'approvals:<=2'), true);
+  assert.equal(matchesPR(pr, 'approvals:<=3'), true);
+  assert.equal(matchesPR(pr, 'approvals:<=1'), false);
+  assert.equal(matchesPR(pr, 'approvals:1 OR approvals:-2 OR approvals:two'), false);
+  assert.equal(matchesPR({}, 'approvals:0'), false);
+  assert.equal(matchesPR({ reviews: { nodes: [], pageInfo: { hasPreviousPage: false } } }, 'approvals:0'), true);
+  pr.reviews.pageInfo.hasPreviousPage = true;
+  assert.equal(matchesPR(pr, 'approvals:2'), false);
+  assert.equal(matchesPR(pr, 'approvals:>=2'), true);
+  assert.equal(matchesPR(pr, 'approvals:<=2'), false);
+  assert.ok(filterSuggestions([], 'approvals:>').includes('approvals:>=2'));
+  assert.ok(filterSuggestions([], 'approvals:<').includes('approvals:<=1'));
+});
+
+test('quick filters use editable queries and omit personal presets without a viewer', () => {
+  const queries = login => getQuickFilters(login).map(([, query]) => query);
+  assert.deepEqual(queries(), ['', 'conflicts:true', 'draft:true', 'approvals:<=1']);
+  assert.deepEqual(queries('alice'), [
+    '', 'assignee:@me', 'review-requested:@me', 'author:alice', 'conflicts:true', 'draft:true', 'approvals:<=1'
+  ]);
+});
+
+test('quick filter modes replace, add an alternative, or constrain every alternative', () => {
+  const query = 'author:ana OR label:"needs review"';
+  const preset = 'conflicts:true';
+  assert.equal(applyQuickFilter(query, preset, 'replace'), preset);
+  assert.equal(applyQuickFilter(`${query} OR `, preset, 'or'), `${query} OR ${preset}`);
+  assert.equal(applyQuickFilter('label:"needs review', preset, 'and'), `label:"needs review" ${preset}`);
+  const combined = applyQuickFilter(query, preset, 'and');
+  assert.equal(combined, `author:ana ${preset} OR label:"needs review" ${preset}`);
+  assert.equal(matchesPR({ author: { login: 'ana' } }, combined), false);
+  assert.equal(matchesPR({ author: { login: 'ana' }, mergeable: 'CONFLICTING' }, combined), true);
+  assert.equal(applyQuickFilter(combined, preset, 'and'), combined);
+  assert.equal(applyQuickFilter('', preset, 'and'), preset);
+  assert.equal(applyQuickFilter(query, '', 'or'), '');
+});
+
 test('filter preserves ancestors and excludes unrelated branches', () => {
   const nodes = [
     { id: 'main', data: {} },
-    { id: 'fix', type: 'prNode', data: { title: 'Fix login' } },
+    { id: 'fix', type: 'prNode', data: { title: 'Fix login', assignees: { nodes: [{ login: 'bob' }] } } },
     { id: 'other', type: 'prNode', data: { title: 'Other' } },
   ];
   const edges = [{ source: 'main', target: 'fix' }, { source: 'main', target: 'other' }];
@@ -41,6 +130,7 @@ test('filter preserves ancestors and excludes unrelated branches', () => {
   assert.equal(filtered.count, 1);
   assert.equal(filtered.edges.length, 1);
   assert.equal(filterGraph(nodes, edges, 'missing').nodes.length, 0);
+  assert.deepEqual(filterGraph(nodes, edges, 'assignee:@me', 'bob'), filtered);
 });
 
 test('OR alternatives with AND precedence', () => {

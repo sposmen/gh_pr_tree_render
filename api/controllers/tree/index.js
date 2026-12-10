@@ -7,6 +7,7 @@ let Octokit;
 
 // language=GRAPHQL
 const QUERY = `query ($owner: String!, $repo: String!) {
+  viewer { login }
   repository(owner: $owner, name: $repo) {
     pullRequests(
       states: [OPEN]
@@ -28,6 +29,9 @@ const QUERY = `query ($owner: String!, $repo: String!) {
         author {
           login
         }
+        assignees(first: 100) {
+          nodes { login }
+        }
         labels(first: 10) {
           nodes {
             color
@@ -35,6 +39,13 @@ const QUERY = `query ($owner: String!, $repo: String!) {
           }
         }
         reviewDecision
+        reviewRequests(first: 100) {
+          nodes {
+            requestedReviewer {
+              ... on User { login }
+            }
+          }
+        }
         reviews(last: 100) {
           nodes {
             author { login }
@@ -58,17 +69,18 @@ const fetchAndStorePRNodes = async ({ octokit, owner, repo, repoRecord }) => {
   return nodes;
 };
 
-const getPRNodes = async ({ octokit, namespace, owner, repo, forceRefresh = false }) => {
+const getPRData = async ({ octokit, namespace, owner, repo, forceRefresh = false }) => {
   const criteria = { owner: namespace, repo: JSON.stringify([owner,repo]) };
   const repoRecord = await Repo.findOrCreate(criteria, criteria);
 
-  let nodes;
-  if (forceRefresh || !repoRecord.nodes || (cacheTime + repoRecord.updatedAt < Date.now())) {
-    nodes = await fetchAndStorePRNodes({ octokit, owner, repo, repoRecord });
-  } else {
-    nodes = repoRecord.nodes;
-  }
-  return nodes.repository.pullRequests.nodes;
+  const cached = repoRecord.nodes;
+  const cachedPRs = cached?.repository?.pullRequests?.nodes;
+  // Older entries may have a viewer and assignees but no review requests.
+  const hasFilterData = cached?.viewer?.login && cachedPRs?.every(pr => Array.isArray(pr.reviewRequests?.nodes));
+  const nodes = forceRefresh || !hasFilterData || (cacheTime + repoRecord.updatedAt < Date.now())
+    ? await fetchAndStorePRNodes({ octokit, owner, repo, repoRecord })
+    : cached;
+  return { nodes: nodes.repository.pullRequests.nodes, viewerLogin: nodes.viewer.login };
 };
 
 const buildOctokit = async login => {
@@ -108,15 +120,13 @@ module.exports = {
     if (tokenError) {
       return { nodes: null, error: tokenError };
     }
-    let nodes = null; let errorMessage = null;
     try {
-      nodes = await getPRNodes({ octokit, namespace, owner, repo });
+      return { ...await getPRData({ octokit, namespace, owner, repo }), error: null };
     } catch (error) {
-      errorMessage = error.message;
+      return { nodes: null, error: error.message };
     }
-    return { nodes, error: errorMessage };
   }
 };
 
-module.exports.getPRNodes = getPRNodes;
+module.exports.getPRData = getPRData;
 module.exports.buildOctokit = buildOctokit;

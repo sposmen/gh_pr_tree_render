@@ -1,4 +1,4 @@
-const { getPRNodes, buildOctokit } = require('./index');
+const { getPRData, buildOctokit } = require('./index');
 
 module.exports = {
   friendlyName: 'Tree data refresher',
@@ -24,12 +24,10 @@ module.exports = {
     if (tokenError) {
       return { nodes: null, error: tokenError };
     }
-    let nodes = null; let errorMessage = null;
     try {
-      nodes = await getPRNodes({ octokit, namespace, owner, repo, forceRefresh: true });
+      return { ...await getPRData({ octokit, namespace, owner, repo, forceRefresh: true }), error: null };
     } catch (error) {
-      errorMessage = error.message;
+      return { nodes: null, error: error.message };
     }
-    return { nodes, error: errorMessage };
   }
 };
