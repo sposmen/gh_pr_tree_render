@@ -1,18 +1,18 @@
 import { OpenPreview } from './DirectUpdates';
+import SubtreeToggle from './SubtreeToggle';
 import { useContext, useId } from 'react';
 import { useLanguage } from '../../Language';
-import { Handle, Position } from '@xyflow/react';
+import { Handle } from '@xyflow/react';
 import { BoxArrowInDown, BoxArrowInUpRight, Link45deg, Search } from "react-bootstrap-icons";
 import { Link, useParams } from "react-router-dom";
 
-const handleStyle = { left: 10 };
 const reviewStatuses = {
   REVIEW_REQUIRED: { color: '#eab308', label: 'Review required' },
   APPROVED: { color: '#16a34a', label: 'Approved' },
   CHANGES_REQUESTED: { color: '#dc2626', label: 'Changes requested' },
 };
 
-export function PRNode({ data: node }) {
+export function PRNode({ id, data: node, sourcePosition, targetPosition }) {
   const { t } = useLanguage();
   const { owner, repo } = useParams();
   const {headRefName: branch} = node;
@@ -38,7 +38,7 @@ export function PRNode({ data: node }) {
     : reviewStatuses[node.reviewDecision] || { color: '#f97316', label: 'No review status' };
   return (
     <>
-      <Handle type="target" position={Position.Top} />
+      <Handle type="target" position={targetPosition} />
       <div className={'pr-node'}>
         <span className="pr-status-container">
           <span
@@ -102,15 +102,10 @@ export function PRNode({ data: node }) {
             aria-label={t('Review ancestor updates')} onClick={() => open({ base: node.baseRefName, number: node.number, chain: node.updateChain })}>
             <Link45deg size={16} aria-hidden="true" />
           </button>}
+          <SubtreeToggle id={id} subtree={node.subtree} />
         </div>
       </div>
-      <Handle type="source" position={Position.Bottom} id="a" />
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        id="b"
-        style={handleStyle}
-      />
+      <Handle type="source" position={sourcePosition} />
     </>
   );
 }

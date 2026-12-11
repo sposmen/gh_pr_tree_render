@@ -90,8 +90,8 @@ export function matchesPR(pr, query, viewerLogin) {
 
 export function filterGraph(nodes, edges, query, viewerLogin) {
   const matches = nodes.filter(node => node.type === 'prNode' && matchesPR(node.data, query, viewerLogin));
-  if (!query.trim()) { return { nodes, edges, count: matches.length }; }
   const matched = new Set(matches.map(node => node.id));
+  if (!query.trim()) { return { nodes, edges, count: matches.length, matchedIds: matched }; }
   const visible = new Set(matched);
   const parents = new Map();
   edges.forEach(edge => parents.set(edge.target, [...(parents.get(edge.target) || []), edge.source]));
@@ -103,6 +103,7 @@ export function filterGraph(nodes, edges, query, viewerLogin) {
   }
   return {
     count: matches.length,
+    matchedIds: matched,
     nodes: nodes.filter(node => visible.has(node.id)).map(node => ({
       ...node,
       style: { ...node.style, opacity: matched.has(node.id) ? 1 : 0.35,

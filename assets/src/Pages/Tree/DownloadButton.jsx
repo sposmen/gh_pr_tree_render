@@ -115,11 +115,14 @@ function DownloadButton({ fileNameBase, disabled }) {
       const source = nodesById.get(edge.source);
       const target = nodesById.get(edge.target);
       if (!source || !target) return '';
+      const horizontal = source.sourcePosition === 'right';
       const d = dependencyPath({
-        sourceX: source.position.x + (source.measured?.width ?? 300) / 2,
-        sourceY: source.position.y + (source.measured?.height ?? 60),
-        targetX: target.position.x + (target.measured?.width ?? 300) / 2,
-        targetY: target.position.y,
+        sourceX: source.position.x + (source.measured?.width ?? 300) * (horizontal ? 1 : 0.5),
+        sourceY: source.position.y + (source.measured?.height ?? 60) * (horizontal ? 0.5 : 1),
+        targetX: target.position.x + (horizontal ? 0 : (target.measured?.width ?? 300) / 2),
+        targetY: target.position.y + (horizontal ? (target.measured?.height ?? 60) / 2 : 0),
+        sourcePosition: source.sourcePosition,
+        targetPosition: target.targetPosition,
       });
       return `<path d="${d}" stroke="#b1b1b7" stroke-width="1" fill="none"/>`;
     }).join('\n    ');

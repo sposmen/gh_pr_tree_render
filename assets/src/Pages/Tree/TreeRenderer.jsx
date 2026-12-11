@@ -1,6 +1,7 @@
 import '@xyflow/react/dist/style.css';
 import { Background, Controls, Panel, ReactFlow } from '@xyflow/react';
 import { BaseNode, DirectUpdates, OpenPreview } from './DirectUpdates';
+import { SubtreeControls } from './SubtreeToggle';
 import DependencyEdge from './DependencyEdge';
 import GraphViewport from './GraphViewport';
 import { useTheme } from '../../Theme';
@@ -8,6 +9,7 @@ import { useLanguage } from '../../Language';
 import DownloadButton from "components/Pages/Tree/DownloadButton";
 import RefreshButton from "components/Pages/Tree/RefreshButton";
 import branchDelimiter from "components/Pages/Tree/helpers/branchDelimiter";
+import { collapseGraph } from './helpers/collapseGraph.mjs';
 import dagreSolver from './helpers/dagreSolver.mjs';
 import nodeReducer from "components/Pages/Tree/helpers/nodeReducer";
 import './styles/index.scss';
@@ -22,14 +24,29 @@ const defaultViewport = { x: 0, y: 0, zoom: 1 };
 const edgeTypes = { dependency: DependencyEdge };
 const defaultEdgeOptions = { type: 'dependency', style: { strokeLinecap: 'round', strokeWidth: 1.25 } };
 
-export default function TreeRenderer({ rawNodes, viewerLogin }) {
+export default function TreeRenderer({ rawNodes: loadedNodes, viewerLogin: loadedViewerLogin }) {
   const { t } = useLanguage();
   const { repo, '*': branch } = useParams();
   const [preview, setPreview] = useState(null);
+  const [polled, setPolled] = useState(null);
+  const snapshot = polled?.loadedNodes === loadedNodes ? polled : null;
+  const rawNodes = snapshot?.nodes ?? loadedNodes;
+  const viewerLogin = snapshot?.viewerLogin ?? loadedViewerLogin;
+
+  function applyPoll({ nodes, viewerLogin: login }) {
+    // Keep the rendered graph and viewport untouched when the payload hasn't changed.
+    if (login === viewerLogin && JSON.stringify(nodes) === JSON.stringify(rawNodes)) return;
+    setPolled({ loadedNodes, nodes, viewerLogin: login });
+  }
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
   const [quickFilterMode, setQuickFilterMode] = useState('replace');
+  const [collapsedIds, setCollapsedIds] = useState(() => new Set());
+  const [orientation, setOrientation] = useState(() => {
+    try { return localStorage.getItem('tree-orientation') === 'horizontal' ? 'horizontal' : 'vertical'; }
+    catch { return 'vertical'; }
+  });
   const pendingQuery = useRef(null);
 
   // Navigation (including Back/Forward) wins over any pending edit.
@@ -58,10 +75,22 @@ export default function TreeRenderer({ rawNodes, viewerLogin }) {
     const { nodes } = withUpdateChains(rawNodes).reduce(nodeReducer, { nodes: {}, edges: [] });
     return branchDelimiter(nodes, branch);
   }, [rawNodes, branch]);
-  const { nodes, edges, count } = useMemo(() => {
-    const filtered = filterGraph(graph.nodes, graph.edges, query, viewerLogin);
-    return { ...filtered, nodes: dagreSolver(filtered.nodes, filtered.edges) };
-  }, [graph, query, viewerLogin]);
+  const filtered = useMemo(() => filterGraph(graph.nodes, graph.edges, query, viewerLogin), [graph, query, viewerLogin]);
+  const { nodes, edges, hiddenMatches, collapseNext } = useMemo(() => {
+    const visible = collapseGraph(filtered, collapsedIds);
+    return { ...visible, nodes: dagreSolver(visible.nodes, visible.edges, orientation) };
+  }, [filtered, collapsedIds, orientation]);
+  const subtreeControls = useMemo(() => ({
+    filtering: Boolean(query.trim()),
+    orientation,
+    toggle(id) {
+      setCollapsedIds(previous => {
+        const next = new Set(previous);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      });
+    },
+  }), [query, orientation]);
   const suggestions = useMemo(() => filterSuggestions(rawNodes, query, viewerLogin), [rawNodes, query, viewerLogin]);
   const quickFilters = getQuickFilters(viewerLogin);
   const selectedPreset = quickFilterMode === 'replace' && query && quickFilters.some(([, value]) => value === query)
@@ -79,6 +108,7 @@ export default function TreeRenderer({ rawNodes, viewerLogin }) {
     <div id="app">
       {preview && <DirectUpdates {...preview} close={() => setPreview(null)} />}
       <OpenPreview.Provider value={setPreview}>
+      <SubtreeControls.Provider value={subtreeControls}>
       <ReactFlow
         forceColorMode={theme}
         ariaLabelConfig={{
@@ -137,17 +167,38 @@ export default function TreeRenderer({ rawNodes, viewerLogin }) {
             <br />{t('Only loaded open PRs (up to 100). Ancestors remain dimmed.')}
           </small>
           <div role="status" aria-live="polite">
-            {count ? t('{count} matching PRs', { count }) : t('No matching PRs')}
+            {filtered.count ? t('{count} matching PRs', { count: filtered.count }) : t('No matching PRs')}
+            {hiddenMatches > 0 && <> · {t(query.trim() ? 'Hidden matches: {count}' : 'Hidden PRs: {count}', { count: hiddenMatches })}</>}
           </div>
         </Panel>
         <GraphViewport nodes={nodes} />
         <Controls />
         <Background gap={15} />
-        <Panel position="top-right" className="tree-actions">
-          <RefreshButton />
-          <DownloadButton fileNameBase={branch ? `${repo}.${branch}` : repo} disabled={!nodes.some(node => !node.hidden)} />
+        <Panel position="top-right" className="tree-actions nodrag nopan">
+          <div className="tree-actions-row">
+            <RefreshButton onAutoRefresh={applyPoll} />
+            <DownloadButton fileNameBase={branch ? `${repo}.${branch}` : repo} disabled={!nodes.some(node => !node.hidden)} />
+          </div>
+          <div className="tree-actions-row">
+            <button type="button" className="tree-action-btn" disabled={!collapsedIds.size}
+              onClick={() => setCollapsedIds(new Set())}>{t('Expand all')}</button>
+            <button type="button" className="tree-action-btn" disabled={!collapseNext.length}
+              onClick={() => setCollapsedIds(previous => new Set([...previous, ...collapseNext]))}>
+              {t('Collapse one level')}
+            </button>
+            <select className="tree-action-btn" aria-label={t('Graph orientation')} value={orientation}
+              onChange={event => {
+                const value = event.target.value;
+                setOrientation(value);
+                try { localStorage.setItem('tree-orientation', value); } catch { /* Storage may be disabled. */ }
+              }}>
+              <option value="horizontal">{t('Horizontal')}</option>
+              <option value="vertical">{t('Vertical')}</option>
+            </select>
+          </div>
         </Panel>
       </ReactFlow>
+      </SubtreeControls.Provider>
       </OpenPreview.Provider>
     </div>
   );

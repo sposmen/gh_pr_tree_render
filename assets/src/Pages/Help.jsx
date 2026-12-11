@@ -79,6 +79,7 @@ function GraphGuide() {
             <code>main</code><ArrowRight /><code>feature/api</code><ArrowRight /><code>feature/ui</code>
           </div>
           <p className="mb-2">{t('Use the search icon on a PR node to focus on that branch and its dependencies.')}</p>
+          <p className="mb-2">{t('The graph is vertical and fully expanded by default. You can switch to Horizontal or use Collapse one level to fold the deepest branches first. Use the control on a node to hide or show its descendants, or Expand all to reopen every branch without clearing the filter. The filter count includes hidden matches.')}</p>
           <p className="mb-0 text-body-secondary">
             {t('Find non-draft PRs targeting main with')} <code>base:main draft:false</code>. {t('Filters only search loaded open PRs (up to 100), not the whole repository.')}
           </p>
@@ -94,6 +95,7 @@ function GraphGuide() {
             <li className="help-status help-status--unknown">{t('Unknown')}</li>
           </ul>
           <p className="mb-2">{t('The left stripe shows draft or review status. Hover over it or focus it with the keyboard to see review details.')}</p>
+          <p className="mb-2">{t('PR data refreshes every 30 minutes while the tree is visible. Use Refresh to fetch fresh data immediately.')}</p>
           <p className="text-body-secondary mb-0">{t('Use the download menu to export the tree as an SVG with links or a PNG image.')}</p>
         </div>
       </div>

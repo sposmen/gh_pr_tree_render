@@ -30,7 +30,7 @@ Explore branch dependencies, find the PRs that matter, and share your repository
 - **Dependency context** — Matching PRs are highlighted; their ancestors remain visible and dimmed.
 - **Mergeability colors** — Green for mergeable PRs, red for conflicts, yellow for unknown status.
 - **Repository browsing** — Explore your GitHub user, organizations, and repositories.
-- **Cached data + manual refresh** — Reuse results for 30 minutes or fetch fresh data on demand.
+- **Automatic and manual refresh** — Check for updated PRs every 30 minutes while the tree tab is visible, reusing fresh cache entries. The refresh button fetches fresh data on demand.
 - **Image export** — Download the filtered diagram as an SVG with links to PRs and branch views, or as a PNG for sharing.
 - **English / Español** — Browser-language detection with a language selector on navigation and account screens. Your selection is saved on this browser; unsupported browser languages fall back to English. PR/repository content and filter qualifiers remain unchanged.
 
@@ -62,7 +62,7 @@ npm start
 Once signed in, open **[Help](http://localhost:1337/help)** for a walkthrough of token setup, a sample dependency tree, and what the app stores and protects.
 
 > [!WARNING]
-> First startup after upgrading removes the legacy shared token and shared cache. Revoke the old token, including any copies in backups. Each account sets its own token. Back up SQLite and the separate `~/.gh-pr-tree/master.key` (override with `APP_KEY_FILE`) securely. The service can decrypt tokens; PR cache contents are not encrypted. Sessions expire after eight fixed hours in development and production. Opting into “Auto-renovar sesión” at login or registration instead uses a 24-hour inactivity timeout: every authenticated API request (including the initial page session check) renews both the server deadline and cookie for another 24 hours. Expired sessions cannot be renewed. Unexpired sessions can survive restarts if the SQLite database and master key are preserved.
+> First startup after upgrading removes the legacy shared token and shared cache. Revoke the old token, including any copies in backups. Each account sets its own token. Back up SQLite and the separate `~/.gh-pr-tree/master.key` (override with `APP_KEY_FILE`) securely. The service can decrypt tokens; PR cache contents are not encrypted. Sessions expire after eight fixed hours in development and production. Opting into “Auto-renovar sesión” at login or registration instead uses a 24-hour inactivity timeout: authenticated API requests (including the initial page session check, but excluding automatic tree refreshes) renew both the server deadline and cookie for another 24 hours. Expired sessions cannot be renewed. Unexpired sessions can survive restarts if the SQLite database and master key are preserved.
 
 **Trusted LAN (optional):** keep Vite local. Build and run the Sails server with `APP_LAN_HOST=192.168.1.10 APP_TLS_CERT=/path/to/cert.pem APP_TLS_KEY=/path/to/key.pem npm start` (replace the address and paths). Use a certificate trusted by clients with the LAN hostname/IP in its SAN. Open `https://<host>:1337`, restrict the firewall to the intended network, and do not forward this port on the router. Without TLS configuration the native server binds to loopback.
 

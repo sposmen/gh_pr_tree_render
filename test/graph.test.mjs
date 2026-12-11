@@ -3,11 +3,73 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import dagre from '@dagrejs/dagre';
 import dagreSolver from '../assets/src/Pages/Tree/helpers/dagreSolver.mjs';
+import { collapseGraph } from '../assets/src/Pages/Tree/helpers/collapseGraph.mjs';
 import { dependencyPath } from '../assets/src/Pages/Tree/helpers/dependencyPath.mjs';
 
 // Frontend helpers are ESM in a CommonJS Sails project.
 const source = await readFile(new URL('../assets/src/Pages/Tree/helpers/prFilters.js', import.meta.url), 'utf8');
 const { matchesPR, filterGraph, filterSuggestions, getQuickFilters, applyQuickFilter } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+
+const treeNodes = ['main', 'api', 'ui', 'docs'].map(id => ({
+  id, type: id === 'main' ? 'baseNode' : 'prNode', data: { title: id }
+}));
+const treeEdges = [['main', 'api'], ['api', 'ui'], ['main', 'docs']].map(([source, target]) => ({ source, target }));
+
+test('collapse keeps the parent and siblings, and expand all restores the full graph', () => {
+  const filtered = filterGraph(treeNodes, treeEdges, '');
+  const expanded = collapseGraph(filtered, new Set());
+  assert.deepEqual(expanded.nodes.map(node => node.id), ['main', 'api', 'ui', 'docs']);
+  assert.equal(expanded.nodes[2].data.subtree, undefined);
+  assert.deepEqual(expanded.edges, treeEdges);
+  const collapsed = collapseGraph(filtered, new Set(['api']));
+  assert.deepEqual(collapsed.nodes.map(node => node.id), ['main', 'api', 'docs']);
+  assert.deepEqual(collapsed.edges, [treeEdges[0], treeEdges[2]]);
+  assert.deepEqual(collapsed.nodes[1].data.subtree, { collapsed: true, hiddenMatches: 1 });
+  assert.equal(collapsed.hiddenMatches, 1);
+  assert.deepEqual(collapseGraph(filtered, new Set()), expanded);
+});
+
+test('nested collapse persists and hidden matches do not change the filter total', () => {
+  const filtered = filterGraph(treeNodes, treeEdges, 'ui');
+  const rootCollapsed = collapseGraph(filtered, new Set(['main', 'api']));
+  assert.equal(filtered.count, 1);
+  assert.deepEqual(rootCollapsed.nodes.map(node => node.id), ['main']);
+  assert.deepEqual(rootCollapsed.nodes[0].data.subtree, { collapsed: true, hiddenMatches: 1 });
+  assert.equal(rootCollapsed.hiddenMatches, 1);
+  const rootReopened = collapseGraph(filtered, new Set(['api']));
+  assert.deepEqual(rootReopened.nodes.map(node => node.id), ['main', 'api']);
+  assert.equal(rootReopened.hiddenMatches, 1);
+  assert.deepEqual(collapseGraph(filtered, new Set()).nodes.map(node => node.id), ['main', 'api', 'ui']);
+  const empty = collapseGraph(filterGraph(treeNodes, treeEdges, 'missing'), new Set(['main']));
+  assert.deepEqual(empty, { nodes: [], edges: [], hiddenMatches: 0, collapseNext: [] });
+});
+
+test('collapse one level progresses from the deepest expanded parents toward the roots', () => {
+  const nodes = [...treeNodes, ...['examples', 'ui-fix'].map(id => ({ id, type: 'prNode', data: { title: id } }))];
+  const edges = [...treeEdges, { source: 'docs', target: 'examples' }, { source: 'ui', target: 'ui-fix' }];
+  const filtered = filterGraph(nodes, edges, '');
+  const collapsed = new Set();
+  for (const expected of [['ui'], ['api', 'docs'], ['main']]) {
+    const view = collapseGraph(filtered, collapsed);
+    assert.deepEqual(view.collapseNext, expected);
+    expected.forEach(id => collapsed.add(id));
+  }
+  const atRoot = collapseGraph(filtered, collapsed);
+  assert.deepEqual(atRoot.collapseNext, []);
+  assert.deepEqual(atRoot.nodes.map(node => node.id), ['main']);
+  assert.equal(atRoot.hiddenMatches, 5);
+  assert.deepEqual(collapseGraph(filterGraph(nodes, edges, 'examples'), new Set()).collapseNext, ['docs']);
+});
+
+test('collapse leaves descendants visible via expanded paths and does not hide rootless cycles', () => {
+  const edges = [...treeEdges, { source: 'docs', target: 'ui' }];
+  const shared = collapseGraph(filterGraph(treeNodes, edges, ''), new Set(['api']));
+  assert.deepEqual(shared.nodes.map(node => node.id), ['main', 'api', 'ui', 'docs']);
+  assert.deepEqual(shared.edges, [treeEdges[0], treeEdges[2], edges[3]]);
+  assert.equal(shared.hiddenMatches, 0);
+  const cycle = [...treeEdges, { source: 'ui', target: 'main' }];
+  assert.deepEqual(collapseGraph(filterGraph(treeNodes, cycle, ''), new Set(['api'])).edges, cycle);
+});
 
 test('combined PR filters and quoted labels', () => {
   const pr = { title: 'Fix login', author: { login: 'ana' }, isDraft: false, labels: { nodes: [{ name: 'needs review' }] } };
@@ -188,6 +250,28 @@ test('graph layout compacts sibling spacing and keeps children below parents', (
   assert.equal(siblings.at(-1) - siblings[0], 9 * (300 + 24));
   assert.ok(siblings.every((x, i) => i === 0 || x - siblings[i - 1] >= 300));
   assert.deepEqual(dagreSolver([], []), []);
+});
+
+test('horizontal layout puts children to the right and separates siblings vertically', () => {
+  const nodes = new Map(dagreSolver(treeNodes, treeEdges, 'horizontal').map(node => [node.id, node]));
+  for (const { source, target } of treeEdges) {
+    assert.equal(nodes.get(target).position.x - nodes.get(source).position.x, 300 + 72);
+    assert.equal(nodes.get(source).sourcePosition, 'right');
+    assert.equal(nodes.get(target).targetPosition, 'left');
+  }
+  assert.equal(Math.abs(nodes.get('docs').position.y - nodes.get('api').position.y), 96 + 24);
+});
+
+test('horizontal dependency edges stay in the gap between columns', () => {
+  for (const targetY of [22, 240]) {
+    const path = dependencyPath({ sourceX: 300, sourceY: 150, targetX: 317, targetY, sourcePosition: 'right', targetPosition: 'left' });
+    const points = path.match(/-?\d+(?:\.\d+)?/g).map(Number);
+    const xs = points.filter((_, i) => i % 2 === 0);
+    assert.ok(xs.every((x, i) => i === 0 || x >= xs[i - 1]));
+    assert.deepEqual(points.slice(0, 2), [300, 150]);
+    assert.deepEqual(points.slice(-2), [317, targetY]);
+    assert.equal((path.match(/Q/g) || []).length, 2);
+  }
 });
 
 test('dependency edges split in the gap above the children even when rows are close', () => {

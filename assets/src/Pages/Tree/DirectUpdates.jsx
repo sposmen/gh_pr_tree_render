@@ -1,17 +1,19 @@
 import axios from 'axios';
 import { executeChain } from './helpers/updateChain.mjs';
 import { ThreeDots } from 'react-bootstrap-icons';
-import { Handle, Position } from '@xyflow/react';
+import { Handle } from '@xyflow/react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useParams, useRevalidator } from 'react-router-dom';
 import { useLanguage } from '../../Language';
+import SubtreeToggle from './SubtreeToggle';
 
 export const OpenPreview = createContext(null);
-export function BaseNode({ data }) {
+export function BaseNode({ id, data, sourcePosition }) {
   const open = useContext(OpenPreview);
   const { t } = useLanguage();
   const options = useRef(null);
-  return <div className="base-node">{data.label}
+  return <div className="base-node">
+    <span className="base-node-label">{data.label}</span>
     <details ref={options} className="base-options nodrag nopan">
       <summary aria-label={t('More options')} title={t('More options')}><ThreeDots aria-hidden="true" /></summary>
       <button type="button" onClick={() => {
@@ -20,7 +22,8 @@ export function BaseNode({ data }) {
         open({ base: data.label });
       }}>{t('Review direct children')}</button>
     </details>
-    <Handle type="source" position={Position.Bottom}/>
+    <SubtreeToggle id={id} subtree={data.subtree} />
+    <Handle type="source" position={sourcePosition} />
   </div>;
 }
 

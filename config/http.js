@@ -56,7 +56,9 @@ module.exports.http = {
         res.set('Cache-Control','no-store');
         if (!/^\/api\/v1\/(login|register)$/.test(req.path) && !req.session?.login) { return res.sendStatus(401); }
         if (!['GET','HEAD'].includes(req.method) && req.get('X-App-Request') !== '1') { return res.sendStatus(403); }
-        sessionLifetime.renew(req.session);
+        // Automatic graph reads still require an unexpired session, but do not count as activity.
+        const treePoll = req.method === 'GET' && /^\/api\/v1\/tree\/[^/]+\/[^/]+\/?$/i.test(req.path) && req.get('X-Tree-Poll') === '1';
+        if (!treePoll) sessionLifetime.renew(req.session);
       }
       return next();
     },

@@ -88,6 +88,26 @@ test('registration, sessions, config and cached PRs are account scoped',async t=
   assert.equal(treeQueries.length,1); // Reuse the updated cache.
   assert.deepEqual(await (await call('tree/org/repo/refresh',a,{})).json(),expectedTree);
   assert.equal(treeQueries.length,2);
+
+  const sliding = await call('login','',{login:'alice',password,autoRenew:true});
+  assert.equal(sliding.status,204);
+  const slidingCookie = sliding.headers.get('set-cookie').split(';')[0];
+  const slidingSession = database.prepare("SELECT id, expires FROM app_sessions WHERE json_extract(payload, '$.autoRenew') = 1");
+  const {id} = slidingSession.get();
+  const deadline = Date.now() + 3600_000;
+  database.prepare("UPDATE app_sessions SET expires = ?, payload = json_set(payload, '$.until', ?) WHERE id = ?").run(deadline,deadline,id);
+  const poll = cookie => fetch(base+'tree/org/repo',{headers:{cookie,'X-Tree-Poll':'1'}});
+  assert.equal((await poll('')).status,401);
+  assert.deepEqual(await (await poll(slidingCookie)).json(),expectedTree);
+  assert.equal(treeQueries.length,2); // The poll honors the cache TTL.
+  database.prepare('UPDATE repo SET updatedAt = ? WHERE owner = ?').run(Date.now() - 31*60_000, namespace);
+  assert.deepEqual(await (await poll(slidingCookie)).json(),expectedTree);
+  assert.equal(treeQueries.length,3);
+  assert.equal(slidingSession.get().expires,deadline); // Polling is not user activity.
+  assert.equal((await call('session',slidingCookie)).status,200);
+  assert.ok(slidingSession.get().expires > deadline);
+  assert.equal((await call('logout',slidingCookie,{})).status,204);
+
   assert.equal((await call('config',a,{token:''})).status,204);
   assert.equal(await app.models.repo.count({owner:namespace}),0);
   assert.equal((await call('logout',a,{})).status,204);
